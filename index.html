@@ -220,7 +220,14 @@
   .phone .fl { flex: none; width: 36px; height: 34px; line-height: 34px; font-size: 16px; border-radius: 8px; }
   .phone .lhead { font-size: 17px; margin-bottom: 0; gap: 10px; }
   .phone .lhead .cnt { font-size: 12px; }
-  .phone .scroll { padding: 0 4px; margin: 0 -4px; }
+  .phone .rail { flex: none; }
+  .phone .listwrap { min-height: 0; } /* stacked under the filters: keep the list screen-sized so it scrolls */
+  /* touch scrolling: no fade mask (it repaints every frame on phones), momentum, no pull-through to the page */
+  .phone .scroll { padding: 0 4px; margin: 0 -4px; -webkit-mask-image: none; mask-image: none;
+    -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
+  .phone .fmain, .phone .fletters, .phone .mchips { overscroll-behavior-x: contain; scrollbar-width: none; }
+  .phone .fmain::-webkit-scrollbar, .phone .fletters::-webkit-scrollbar, .phone .mchips::-webkit-scrollbar { display: none; }
+  .phone .pl { min-height: 0; overflow-y: auto; justify-content: safe center; } /* short phones: the player scrolls instead of clipping */
   .phone .list, .phone .grid { padding: 8px 0; }
   .phone .row, .phone .row:nth-child(2n) { width: 100%; margin: 0 0 8px; height: 62px; padding: 0 12px; border-radius: 12px; }
   .phone .av { width: 40px; height: 40px; margin-left: 12px; font-size: 22px; }
