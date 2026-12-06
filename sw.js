@@ -1,4 +1,4 @@
-var SHELL = 'quran-shell-1796548871';
+var SHELL = 'quran-shell-1796553650';
 self.addEventListener('install', function (e) {
   e.waitUntil(caches.open(SHELL).then(function (c) {
     return c.addAll(['./', 'index.html', 'app.js', 'data.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'fonts/fonts.css']);
@@ -12,7 +12,7 @@ self.addEventListener('activate', function (e) {
 self.addEventListener('fetch', function (e) {
   var u = new URL(e.request.url);
   if (e.request.method !== 'GET' || u.origin !== location.origin) return; // recitations stream straight from mp3quran
-  e.respondWith(fetch(e.request).then(function (res) {
+  e.respondWith(fetch(e.request, { cache: 'no-cache' }).then(function (res) { // always ask the server for the newest copy
     if (res.ok) { var copy = res.clone(); caches.open(SHELL).then(function (c) { c.put(e.request, copy); }); }
     return res;
   }).catch(function () {

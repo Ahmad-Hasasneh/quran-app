@@ -453,6 +453,7 @@ if (typeof module !== 'undefined') {
     var cur = ui.secs[ui.pos.s];
     if (st.screen && cur) st.focus[st.screen] = { n: cur.name, i: ui.pos.i }; // by section name: sections can come and go
     st.screen = screen;
+    dragF = null; dragBar = null; // a new screen ends any drag
     var out = screen === 'surahs' && st.reciter ? renderSurahs() : screen === 'player' ? renderPlayer() : renderHome();
     $('app').innerHTML = out.html;
     $('app').className = 'scr-' + screen;
@@ -734,17 +735,21 @@ if (typeof module !== 'undefined') {
     if (!np) return;
     // Now playing, with a small progress bar (click it to jump) on every screen but the player
     np.innerHTML = now && st.screen !== 'player'
-      ? '<div class="npt"><span class="ico ' + (audio.paused ? 'pause' : 'play') + '"></span>' + esc(tname(now.m, now.s)) + ' · ' + esc(now.r.n) +
+      ? (APP ? '<span class="npbtn"><span class="ico ' + (audio.paused ? 'play' : 'pause') + '"></span></span>' : '') + // tap = play / pause
+        '<div class="npm"><div class="npt">' + (APP ? '' : '<span class="ico ' + (audio.paused ? 'pause' : 'play') + '"></span>') +
+        esc(tname(now.m, now.s)) + ' · ' + esc(now.r.n) +
         '</div><div class="npb"><span class="ltr" id="ncur"></span><div class="seekbar mini"><div class="fill" id="nfill"></div>' +
-        '<div class="tip ltr"></div></div><span class="ltr" id="ndur"></span></div>' : '';
+        '<div class="tip ltr"></div></div><span class="ltr" id="ndur"></span></div></div>' : '';
     updateMini();
   };
-  var pct = function () { var d = audio.duration; return isFinite(d) && d > 0 ? Math.min(100, audio.currentTime / d * 100) : 0; };
+  var dragF = null; // 0..1 while a seek bar is being dragged
+  var curT = function () { return dragF === null ? audio.currentTime : dragF * audio.duration; };
+  var pct = function () { var d = audio.duration; return isFinite(d) && d > 0 ? Math.min(100, curT() / d * 100) : 0; };
   var updateMini = function () {
     var f = $('nfill');
     if (!f || !now) return;
     f.style.width = pct() + '%';
-    $('ncur').textContent = fmtTime(audio.currentTime);
+    $('ncur').textContent = fmtTime(curT());
     $('ndur').textContent = isFinite(audio.duration) ? fmtTime(audio.duration) : '--:--';
   };
   // Seek bars run right to left (RTL): the start is at the right edge
@@ -752,7 +757,7 @@ if (typeof module !== 'undefined') {
   var updatePlayer = function () {
     updateMini();
     if (st.screen !== 'player' || !now) return;
-    var d = audio.duration, c = audio.currentTime;
+    var d = audio.duration, c = curT();
     $('pfill').style.width = pct() + '%';
     $('pknob').style.right = pct() + '%';
     $('pcur').textContent = fmtTime(c);
@@ -846,16 +851,42 @@ if (typeof module !== 'undefined') {
   // After Back/page change the TV pointer rests on the new page: ignore hand jitter so the
   // remembered focus stays, until the pointer really moves (40px). A Mac mouse doesn't jitter.
   var hoverRoot = null, hoverAt = null;
+  var showTip = function (sb, x) { // time at the pointer, shown above the bar
+    var tip = sb.querySelector('.tip'), f = fracAt(sb, x), d = audio.duration;
+    if (!tip) return;
+    tip.style.right = f * 100 + '%';
+    tip.textContent = now && isFinite(d) ? fmtTime(f * d) : '';
+  };
+  // Drag a seek bar (finger or mouse): the bar and the time follow live, the jump happens on release
+  var dragBar = null;
+  app.addEventListener('pointerdown', function (e) {
+    var sb = e.target.closest('.seekbar');
+    if (!sb || !now || !isFinite(audio.duration) || (e.pointerType === 'mouse' && e.button !== 0)) return;
+    e.preventDefault(); // no text selection / page scroll while dragging
+    dragBar = sb;
+    try { sb.setPointerCapture(e.pointerId); } catch (x) {}
+    sb.classList.add('drag');
+    dragTo(e.clientX);
+  });
+  var dragTo = function (x) { dragF = fracAt(dragBar, x); showTip(dragBar, x); updatePlayer(); };
+  var dragEnd = function (e) {
+    if (!dragBar) return;
+    if (e.type === 'pointerup') dragTo(e.clientX);
+    var f = dragF;
+    dragBar.classList.remove('drag');
+    dragBar = null; dragF = null;
+    if (e.type === 'pointerup' && now && isFinite(audio.duration)) audio.currentTime = Math.min(f * audio.duration, audio.duration - 0.5);
+    updatePlayer();
+  };
+  app.addEventListener('pointermove', function (e) { if (dragBar) dragTo(e.clientX); });
+  document.addEventListener('pointerup', dragEnd); // on document: the bar may be gone by the time the finger lifts
+  document.addEventListener('pointercancel', dragEnd);
   app.addEventListener('mousemove', function (e) {
     var xy = e.clientX + ',' + e.clientY;
     if (xy === lastXY || !cursorOn) return; // Chromium re-sends the old position after a scroll: not a real move
     lastXY = xy;
-    var sb = e.target.closest('.seekbar'), tip = sb && sb.querySelector('.tip');
-    if (tip) { // time at the pointer, shown above the bar
-      var f = fracAt(sb, e.clientX), d = audio.duration;
-      tip.style.right = f * 100 + '%';
-      tip.textContent = now && isFinite(d) ? fmtTime(f * d) : '';
-    }
+    var sb = e.target.closest('.seekbar');
+    if (sb) showTip(sb, e.clientX);
     if (!APP && app.firstElementChild !== hoverRoot) { hoverRoot = app.firstElementChild; hoverAt = [e.clientX, e.clientY]; return; }
     if (hoverAt) { if (Math.abs(e.clientX - hoverAt[0]) + Math.abs(e.clientY - hoverAt[1]) < 40) return; hoverAt = null; }
     var p = posOf(ui.secs, e.target.closest('.f'));
@@ -864,10 +895,11 @@ if (typeof module !== 'undefined') {
   app.addEventListener('click', function (e) {
     if (e.target.closest('.hback')) return back();
     var sb = e.target.closest('.seekbar');
-    if (sb) { // jump to the clicked point
-      if (now && isFinite(audio.duration)) { audio.currentTime = fracAt(sb, e.clientX) * audio.duration; updatePlayer(); }
+    if (sb) { // jump to the clicked point (pointer events already did it where they exist)
+      if (!window.PointerEvent && now && isFinite(audio.duration)) { audio.currentTime = fracAt(sb, e.clientX) * audio.duration; updatePlayer(); }
       return;
     }
+    if (APP && e.target.closest('.npbtn')) return toggle();
     if (APP && now && st.screen !== 'player' && e.target.closest('#np')) return go('player');
     var p = posOf(ui.secs, e.target.closest('.f'));
     if (!p || !okFrom('click')) return;
