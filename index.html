@@ -303,6 +303,10 @@
   <script>window.QURAN_PHONE = true;</script>
   <script src="data.js"></script>
   <script src="app.js"></script>
-  <script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');</script>
+  <script>if ('serviceWorker' in navigator) { // a new version took over: reload once to use it (not while a recitation plays)
+    var hadSW = !!navigator.serviceWorker.controller;
+    navigator.serviceWorker.register('sw.js');
+    navigator.serviceWorker.addEventListener('controllerchange', function () { var a = document.querySelector('audio'); if (hadSW && (!a || a.paused)) location.reload(); });
+  }</script>
 </body>
 </html>
