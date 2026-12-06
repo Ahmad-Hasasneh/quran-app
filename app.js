@@ -26,6 +26,18 @@ function pickNext(len, i, dir, ok) {
   return -1;
 }
 
+// Search: compare Arabic loosely — no diacritics or tatweel, أ/إ/آ = ا, ة = ه, ى = ي, no spaces, ٠-٩ = 0-9.
+function norm(t) {
+  return String(t).replace(/[\u064B-\u065F\u0670\u0640]/g, '').replace(/[أإآٱ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي')
+    .replace(/[٠-٩]/g, function (c) { return c.charCodeAt(0) - 0x660; }).replace(/\s+/g, '').toLowerCase();
+}
+// Surah numbers in `list` that match the typed query: digits = number starting with them, otherwise part of the name.
+function matchList(list, q, nameOf) {
+  q = norm(q || '');
+  if (!q) return list;
+  return list.filter(function (n) { return /^\d+$/.test(q) ? String(n).indexOf(q) === 0 : norm(nameOf(n)).indexOf(q) >= 0; });
+}
+
 // Favorites: add x to the list, or take it out if it's already there.
 function toggleIn(list, x) {
   var i = list.indexOf(x);
@@ -149,7 +161,7 @@ function keepScreenOn(appId) {
 }
 
 if (typeof module !== 'undefined') {
-  module.exports = { parseList: parseList, audioUrl: audioUrl, afterEnd: afterEnd, pickNext: pickNext, toggleIn: toggleIn,
+  module.exports = { parseList: parseList, audioUrl: audioUrl, afterEnd: afterEnd, pickNext: pickNext, toggleIn: toggleIn, norm: norm, matchList: matchList,
     fmtTime: fmtTime, move: move, letterChips: letterChips, chipFor: chipFor,
     okGate: okGate, posOf: posOf, screenSaverReply: screenSaverReply };
 } else {
@@ -331,6 +343,35 @@ if (typeof module !== 'undefined') {
   };
   var footer = function (t) { return '<footer>' + t + '</footer>'; };
 
+  // Rows for the home list: search results (any reciter whose name contains the typed text), else the chosen filter
+  var homeList = function () {
+    var q = norm(st.q || ''), rows = [];
+    var rrow = function (r, i) {
+      var d = 0;
+      if (APP) r.m.forEach(function (m) { d += dlCount(m); });
+      return '<div class="f row' + (r.p ? ' pop' : '') + '" data-act="reciter" data-i="' + i + '"><span class="av">' +
+        esc(r.n.trim().charAt(0)) + '</span><div class="tx"><div class="nm">' + esc(r.n) + '</div><div class="sub">' +
+        (r.p ? '<span class="star">★</span> ' : '') + (fav.r.indexOf(r.i) >= 0 ? HEART : '') + tilawat(r.m.length) +
+        (d ? ' · ' + d + ' محمّلة' : '') + '</div></div><span class="chev"></span></div>';
+    };
+    if (q) RECITERS.forEach(function (r, i) { if (norm(r.n).indexOf(q) >= 0) rows.push(rrow(r, i)); });
+    else if (st.filter === 'ft') rows = favTracks().map(function (t, j) {
+      return '<div class="f row" data-act="favtrack" data-i="' + j + '"><span class="av num">' + t.s + '</span><div class="tx"><div class="nm">' +
+        esc(tname(t.m, t.s)) + '</div><div class="sub">' + esc(t.r.n) + (t.r.m.length > 1 ? ' · ' + esc(t.m.n) : '') +
+        '</div></div><span class="chev"></span></div>';
+    });
+    else RECITERS.forEach(function (r, i) { if (inFilter(r, st.filter)) rows.push(rrow(r, i)); });
+    return { rows: rows, title: q ? 'نتائج البحث' : TITLES[st.filter] || 'قرّاء حرف «' + st.filter + '»',
+      empty: q ? 'لا يوجد قارئ بهذا الاسم' : EMPTY[st.filter] };
+  };
+  var surahCards = function (m) {
+    var playing = now && now.m === m ? now.s : 0;
+    return matchList(nums(m), st.sq, function (n) { return tname(m, n); }).map(function (n) {
+      return '<div class="f sura' + (n === playing ? ' playing' : '') + '" data-act="surah" data-n="' + n + '">' +
+        '<span class="num">' + n + '</span><span class="nm">' + esc(m.x ? m.x[n - 1][0] : SUWAR[n - 1]) + '</span><span class="badge"></span></div>';
+    }).join('');
+  };
+
   var renderHome = function () {
     var sv = findSaved(), h = header('القرآن الكريم');
     if (sv) {
@@ -347,32 +388,15 @@ if (typeof module !== 'undefined') {
       }).join('') + '</div><div class="sec fletters" data-cols="6" data-name="fletters">' + LETTERS.map(function (k) {
         return '<div class="f fl' + (st.filter === k ? ' on' : '') + '" data-act="filter" data-k="' + k + '">' + k + '</div>';
       }).join('') + '</div></aside>';
-    var rows;
-    if (st.filter === 'ft') {
-      rows = favTracks().map(function (t, j) {
-        return '<div class="f row" data-act="favtrack" data-i="' + j + '"><span class="av num">' + t.s + '</span><div class="tx"><div class="nm">' +
-          esc(tname(t.m, t.s)) + '</div><div class="sub">' + esc(t.r.n) + (t.r.m.length > 1 ? ' · ' + esc(t.m.n) : '') +
-          '</div></div><span class="chev"></span></div>';
-      });
-    } else {
-      rows = [];
-      RECITERS.forEach(function (r, i) {
-        if (!inFilter(r, st.filter)) return;
-        var d = 0;
-        if (APP) r.m.forEach(function (m) { d += dlCount(m); });
-        rows.push('<div class="f row' + (r.p ? ' pop' : '') + '" data-act="reciter" data-i="' + i + '"><span class="av">' +
-          esc(r.n.trim().charAt(0)) + '</span><div class="tx"><div class="nm">' + esc(r.n) + '</div><div class="sub">' +
-          (r.p ? '<span class="star">★</span> ' : '') + (fav.r.indexOf(r.i) >= 0 ? HEART : '') + tilawat(r.m.length) +
-          (d ? ' · ' + d + ' محمّلة' : '') + '</div></div><span class="chev"></span></div>');
-      });
-    }
-    var title = TITLES[st.filter] || 'قرّاء حرف «' + st.filter + '»';
-    h += '<section class="listwrap"><div class="lhead">' + title + '<span class="cnt">' + rows.length + '</span></div>' +
-      (rows.length ? '' : '<div class="empty">' + EMPTY[st.filter] + '</div>') +
-      '<div class="scroll" id="scroll"><div class="sec list" data-cols="2" data-name="list">' + rows.join('') + '</div></div></section></div>';
+    var L0 = homeList();
+    h += '<section class="listwrap"><div class="lhead" id="lhead">' + L0.title + '<span class="cnt">' + L0.rows.length + '</span></div>' +
+      '<div class="sec search" data-cols="1" data-name="search"><label class="f sbox" data-act="search"><span class="sico"></span>' +
+      '<input id="q" type="search" autocomplete="off" enterkeyhint="search" placeholder="ابحث عن قارئ…" value="' + esc(st.q || '') + '"></label></div>' +
+      '<div class="empty" id="empty"' + (L0.rows.length ? ' hidden' : '') + '>' + (L0.empty || '') + '</div>' +
+      '<div class="scroll" id="scroll"><div class="sec list" data-cols="2" data-name="list">' + L0.rows.join('') + '</div></div></section></div>';
     h += footer(APP ? 'الأسهم و<b>Enter</b> للتنقل · <b>مسافة</b> للتشغيل والإيقاف · <b>Esc</b> للرجوع'
       : '<b>يمين</b> للوحة التصفية واختيار حرف · <b>CH</b> للتنقل السريع في القائمة');
-    return { html: h, focus: sv ? { s: 0, i: 0 } : { s: 2, i: 0 } };
+    return { html: h, focus: sv ? { n: 'resume', i: 0 } : { n: 'list', i: 0 } };
   };
 
   var renderSurahs = function () {
@@ -380,6 +404,9 @@ if (typeof module !== 'undefined') {
     var dlable = APP && !m.yt, nacts = dlable ? 3 : 1;
     h += '<div class="toprow"><div class="subhead">' + esc(m.n) + ' · ' + list.length + (m.x ? ' مقطعاً' : ' سورة') +
       (m.yt ? ' · تُفتح في يوتيوب' : '') + ' <span class="dlnote" id="dlnote"></span></div>' +
+      '<div class="sec ssearch" data-cols="1" data-name="ssearch"><label class="f sbox" data-act="search"><span class="sico"></span>' +
+      '<input id="sq" type="search" autocomplete="off" enterkeyhint="search" placeholder="' + (m.x ? 'ابحث في المقاطع…' : 'ابحث عن سورة أو رقمها…') +
+      '" value="' + esc(st.sq || '') + '"></label></div>' +
       '<div class="sec acts" data-cols="' + nacts + '" data-name="acts"><div class="f abtn" data-act="favr" id="afav"></div>' +
       (dlable ? '<div class="f abtn" data-act="dlall" id="adl"></div><div class="f abtn" data-act="pick" id="apick"></div>' : '') +
       '</div></div>';
@@ -391,14 +418,14 @@ if (typeof module !== 'undefined') {
         }).join('') + '</div>';
     }
     var gc = m.x ? 2 : 6; // named clips get wide cards
-    h += '<div class="scroll" id="scroll"><div class="sec grid g' + gc + '" data-cols="' + gc + '" data-name="surahs">' + list.map(function (n) {
-      return '<div class="f sura' + (n === playing ? ' playing' : '') + '" data-act="surah" data-n="' + n + '">' +
-        '<span class="num">' + n + '</span><span class="nm">' + esc(m.x ? m.x[n - 1][0] : SUWAR[n - 1]) + '</span><span class="badge"></span></div>';
-    }).join('') + '</div></div><div class="digits" id="digits"></div>';
+    var cards = surahCards(m);
+    h += '<div class="empty" id="sempty"' + (cards ? ' hidden' : '') + '>لا توجد سورة بهذا الاسم أو الرقم</div>' +
+      '<div class="scroll" id="scroll"><div class="sec grid g' + gc + '" data-cols="' + gc + '" data-name="surahs">' + cards +
+      '</div></div><div class="digits" id="digits"></div>';
     h += footer(APP ? 'اكتب رقم السورة للانتقال إليها · <b>Esc</b> للرجوع'
       : 'أدخل رقم السورة من الريموت للانتقال إليها · <b>زر القنوات CH</b> للتنقل السريع');
-    var at = list.indexOf(playing);
-    return { html: h, focus: { s: r.m.length > 1 ? 2 : 1, i: at < 0 ? 0 : at } };
+    var at = matchList(list, st.sq, function (n) { return tname(m, n); }).indexOf(playing);
+    return { html: h, focus: { n: 'surahs', i: at < 0 ? 0 : at } };
   };
 
   var renderPlayer = function () {
@@ -419,7 +446,7 @@ if (typeof module !== 'undefined') {
     h += '<div class="nextup" id="pnext"></div></div>';
     h += footer(APP ? '<b>مسافة</b> للتشغيل والإيقاف · <b>Esc</b> لاختيار سورة أخرى'
       : 'أزرار التشغيل والإيقاف والتقديم في الريموت تعمل هنا · <b>رجوع</b> لاختيار سورة أخرى');
-    return { html: h, focus: { s: 0, i: err ? 0 : 3 } };
+    return { html: h, focus: { n: 'ctrls', i: err ? 0 : 3 } };
   };
 
   var show = function (screen, fresh) {
@@ -433,7 +460,7 @@ if (typeof module !== 'undefined') {
       return { el: el, name: el.getAttribute('data-name'), cols: +el.getAttribute('data-cols'), items: el.querySelectorAll('.f') };
     });
     var f = !fresh && st.focus[screen], si = f ? secIndex(f.n) : -1;
-    var p = si >= 0 && f.i < ui.secs[si].items.length ? { s: si, i: f.i } : out.focus;
+    var p = si >= 0 && f.i < ui.secs[si].items.length ? { s: si, i: f.i } : { s: secIndex(out.focus.n), i: out.focus.i };
     ui.pos = { s: -1, i: -1 };
     setFocus(p);
     if (!focused()) setFocus(railPos()); // e.g. an empty favorites list
@@ -475,14 +502,21 @@ if (typeof module !== 'undefined') {
       var toList = function (p) { return ui.secs[L].items.length ? setFocus(p) : setFocus(railPos()); };
       var np = move(ui.secs.map(function (x) { return { len: x.items.length, cols: x.cols }; }), ui.pos, dir, 4);
       var stuck = np.s === ui.pos.s && np.i === ui.pos.i;
-      if ((nm === 'fmain' || nm === 'fletters') && dir === 'left' && stuck) return ui.secs[L].items.length && setFocus(st.listPos || { s: L, i: 0 });
+      var S = secIndex('search');
+      if ((nm === 'fmain' || nm === 'fletters') && dir === 'left' && stuck) return setFocus(ui.secs[L].items.length ? st.listPos || { s: L, i: 0 } : { s: S, i: 0 });
+      if (nm === 'search') {
+        if (dir === 'up') { if (R >= 0) setFocus({ s: R, i: 0 }); return; }
+        if (dir === 'right') return setFocus(railPos());
+        if (dir === 'down') return toList({ s: L, i: 0 });
+        return;
+      }
       if (nm === 'fletters' && dir === 'down' && np.s !== ui.pos.s) return;
       if (nm === 'list' && dir === 'right' && ui.pos.i % cur.cols === 0) {
         st.listPos = ui.pos;
         return setFocus(railPos());
       }
-      if (nm === 'list' && dir === 'up' && ui.pos.i < cur.cols) { if (R >= 0) setFocus({ s: R, i: 0 }); return; }
-      if (nm === 'resume' && dir === 'down') return toList({ s: L, i: 0 });
+      if (nm === 'list' && dir === 'up' && ui.pos.i < cur.cols) return setFocus({ s: S, i: 0 });
+      if (nm === 'resume' && dir === 'down') return setFocus({ s: S, i: 0 });
     }
     setFocus(move(ui.secs.map(function (s) { return { len: s.items.length, cols: s.cols }; }), ui.pos, dir, 4));
   };
@@ -492,7 +526,9 @@ if (typeof module !== 'undefined') {
     if (!el) return;
     var act = el.getAttribute('data-act'), i = +el.getAttribute('data-i'), m = st.moshaf;
     if (act === 'resume') return resume();
+    if (act === 'search') return el.querySelector('input').focus(); // on the TV this opens the on-screen keyboard
     if (act === 'filter') {
+      st.q = '';
       st.filter = el.getAttribute('data-k');
       st.focus.home = { n: 'list', i: 0 }; st.listPos = null;
       st.screen = null; // re-render home with the new filter, focus on its first reciter
@@ -501,6 +537,7 @@ if (typeof module !== 'undefined') {
     if (act === 'reciter') {
       var r = RECITERS[i];
       if (st.reciter !== r) st.focus.surahs = null;
+      if (st.reciter !== r) st.sq = '';
       st.reciter = r; st.pick = false;
       st.moshaf = now && now.r === r ? now.m : r.m[0];
       return go('surahs');
@@ -738,11 +775,42 @@ if (typeof module !== 'undefined') {
       : 'لا سورة بعدها في هذا الترتيب';
   };
 
+  var replaceSec = function (name, html, back) {
+    var j = secIndex(name), sec = ui.secs[j];
+    if (!sec) return;
+    sec.el.innerHTML = html;
+    sec.items = sec.el.querySelectorAll('.f');
+    if (ui.pos.s === j) setFocus({ s: secIndex(back), i: 0 }, true);
+    var sc = $('scroll');
+    if (sc) sc.scrollTop = 0;
+  };
+  $('app').addEventListener('input', function (e) {
+    if (e.target.id === 'q') {
+      st.q = e.target.value; st.listPos = null;
+      var L0 = homeList();
+      replaceSec('list', L0.rows.join(''), 'search');
+      $('lhead').innerHTML = L0.title + '<span class="cnt">' + L0.rows.length + '</span>';
+      $('empty').textContent = L0.empty || '';
+      $('empty').hidden = !!L0.rows.length;
+    } else if (e.target.id === 'sq') {
+      st.sq = e.target.value;
+      var cards = surahCards(st.moshaf);
+      replaceSec('surahs', cards, 'ssearch');
+      $('sempty').hidden = !!cards;
+      markSurahs();
+    }
+  });
+
   // ----- Remote control / keyboard -----
   var DIRS = { 37: 'left', 38: 'up', 39: 'right', 40: 'down', 33: 'pageup', 34: 'pagedown' };
   document.addEventListener('keydown', function (e) {
     var k = e.keyCode;
     if (e.metaKey || e.ctrlKey) return; // Mac menu shortcuts
+    if (e.target && e.target.tagName === 'INPUT') { // typing in a search box: keys type; Enter/Back close the keyboard
+      if (k === 13 || k === 27 || k === 461) { e.preventDefault(); e.target.blur(); }
+      else if (k === 38 || k === 40) { e.preventDefault(); e.target.blur(); nav(k === 40 ? 'down' : 'up'); }
+      return;
+    }
     if (DIRS[k]) { e.preventDefault(); return nav(DIRS[k]); }
     if (k === 13) { e.preventDefault(); return okFrom('key') && activate(); }
     if (k === 461 || k === 8 || k === 27) { if (st.screen !== 'home') e.preventDefault(); return back(); }
