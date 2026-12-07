@@ -1,0 +1,11 @@
+{
+  "id": "com.hasasneh.quran",
+  "version": "1.6.0",
+  "vendor": "Hasasneh",
+  "type": "web",
+  "main": "index.html",
+  "title": "القرآن الكريم",
+  "icon": "icon.png",
+  "largeIcon": "largeIcon.png",
+  "resolution": "1920x1080"
+}

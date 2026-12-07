@@ -1,0 +1,13 @@
+# Build output
+dist/
+mac/build/
+mac/fonts/
+web/site/
+*.ipk
+
+# Private extra lists: stay on your own machine
+app/private_lists.json
+app/data-extra.js
+
+.DS_Store
+__pycache__/
