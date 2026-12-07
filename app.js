@@ -170,7 +170,7 @@ if (typeof module !== 'undefined') {
   var $ = function (id) { return document.getElementById(id); };
   var esc = function (s) { return String(s).replace(/[&<>"]/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }); };
   var audio = $('audio');
-  // The Mac app (quran-mac) adds a native bridge for downloads; without it this is the TV app, unchanged.
+  // The Mac app (../mac) adds a native bridge for downloads; without it this is the TV app, unchanged.
   // Three homes for one page: the LG TV (remote, no downloads), the Mac app (native bridge for downloads), and the
   // phone web app (index.html sets QURAN_PHONE; downloads go to the browser's Cache Storage). APP = Mac or phone.
   var MACAPP = !!(window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.quran);
