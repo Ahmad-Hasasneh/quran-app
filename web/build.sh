@@ -13,10 +13,10 @@ find "$OUT" -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +
 cp "$TV/app.js" "$OUT/"
 cp -R ../mac/fonts "$OUT/fonts"
 touch "$OUT/.nojekyll"
-swift ../mac/icon.swift "$OUT/icon-1024.png"
-sips -z 512 512 "$OUT/icon-1024.png" --out "$OUT/icon-512.png" >/dev/null
-sips -z 192 192 "$OUT/icon-1024.png" --out "$OUT/icon-192.png" >/dev/null
-rm "$OUT/icon-1024.png"
+# The logo. New file names, so phones that already have the app fetch the new picture.
+sips -z 512 512 ../mac/icon-1024.png --out "$OUT/logo-512.png" >/dev/null
+sips -z 192 192 ../mac/icon-1024.png --out "$OUT/logo-192.png" >/dev/null
+cp icon-maskable-512.png "$OUT/logo-maskable-512.png" # full square, for Android to cut to its own shape
 
 python3 -I - "$TV" "$OUT" <<'PY'
 import json, re, sys, time
@@ -42,7 +42,7 @@ html = html.replace('<meta charset="utf-8">', '''<meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0f3d2e">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icon-192.png">''', 1)
+<link rel="icon" href="logo-192.png">''', 1)
 html = html.replace('<script src="data.js"></script>', '<script>window.QURAN_PHONE = true;</script>\n  <script src="data.js"></script>', 1)
 html = html.replace('</body>', '''  <script>if ('serviceWorker' in navigator) { // a new version took over: reload once to use it (not while a recitation plays)
     var hadSW = !!navigator.serviceWorker.controller;
@@ -55,8 +55,9 @@ open(out + '/index.html', 'w', encoding='utf-8').write(html)
 
 json.dump({'name': 'القرآن الكريم', 'short_name': 'القرآن', 'lang': 'ar', 'dir': 'rtl', 'start_url': './', 'scope': './',
            'display': 'standalone', 'orientation': 'portrait', 'background_color': '#f2f5f0', 'theme_color': '#0f3d2e',
-           'icons': [{'src': 'icon-192.png', 'sizes': '192x192', 'type': 'image/png'},
-                     {'src': 'icon-512.png', 'sizes': '512x512', 'type': 'image/png'}]},
+           'icons': [{'src': 'logo-192.png', 'sizes': '192x192', 'type': 'image/png'},
+                     {'src': 'logo-512.png', 'sizes': '512x512', 'type': 'image/png'},
+                     {'src': 'logo-maskable-512.png', 'sizes': '512x512', 'type': 'image/png', 'purpose': 'maskable'}]},
           open(out + '/manifest.webmanifest', 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
 
 # Service worker: the app itself works offline (network first, so updates arrive when online).
@@ -64,7 +65,7 @@ json.dump({'name': 'القرآن الكريم', 'short_name': 'القرآن', 'l
 open(out + '/sw.js', 'w').write('''var SHELL = 'quran-shell-%d';
 self.addEventListener('install', function (e) {
   e.waitUntil(caches.open(SHELL).then(function (c) {
-    return c.addAll(['./', 'index.html', 'app.js', 'data.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'fonts/fonts.css']
+    return c.addAll(['./', 'index.html', 'app.js', 'data.js', 'manifest.webmanifest', 'logo-192.png', 'logo-512.png', 'fonts/fonts.css']
       .map(function (u) { return new Request(u, { cache: 'reload' }); })); // fresh copies, not the browser's
   }).then(function () { return self.skipWaiting(); }));
 });
@@ -90,7 +91,7 @@ PY
 if [ "${1:-}" = publish ]; then
   cd "$OUT"
   git add -A
-  git commit -q -m "Update the Quran web app" -m "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>" || echo "nothing new to publish"
+  git commit -q -m "Update the Quran web app" -m "Co-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>" || echo "nothing new to publish"
   git push -q origin HEAD:gh-pages
   echo "published: https://ahmad-hasasneh.github.io/quran-app/"
 fi

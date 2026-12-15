@@ -36,7 +36,7 @@ cp -R fonts "$WEB/fonts"
 sed 's#<link rel="stylesheet" href="https://fonts.googleapis.com[^>]*>#<link rel="stylesheet" href="fonts/fonts.css">#' "$TV/index.html" > "$WEB/index.html"
 grep -q 'fonts/fonts.css' "$WEB/index.html" || { echo "font link not replaced"; exit 1; }
 
-swift icon.swift build/icon-1024.png
+cp icon-1024.png build/icon-1024.png # the logo: القرآن المرتل in Aref Ruqaa (SIL Open Font License), gold on green
 for s in 16 32 128 256 512; do
   sips -z $s $s build/icon-1024.png --out "build/icon.iconset/icon_${s}x${s}.png" >/dev/null
   sips -z $((s * 2)) $((s * 2)) build/icon-1024.png --out "build/icon.iconset/icon_${s}x${s}@2x.png" >/dev/null
