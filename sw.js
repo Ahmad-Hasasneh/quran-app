@@ -1,7 +1,7 @@
-var SHELL = 'quran-shell-1796631082';
+var SHELL = 'quran-shell-1797321924';
 self.addEventListener('install', function (e) {
   e.waitUntil(caches.open(SHELL).then(function (c) {
-    return c.addAll(['./', 'index.html', 'app.js', 'data.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'fonts/fonts.css']
+    return c.addAll(['./', 'index.html', 'app.js', 'data.js', 'manifest.webmanifest', 'logo-192.png', 'logo-512.png', 'fonts/fonts.css']
       .map(function (u) { return new Request(u, { cache: 'reload' }); })); // fresh copies, not the browser's
   }).then(function () { return self.skipWaiting(); }));
 });
