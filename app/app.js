@@ -1,4 +1,4 @@
-var VERSION = '1.7.0'; // the same as in appinfo.json (test_app.js checks)
+var VERSION = '1.7.1'; // the same as in appinfo.json (test_app.js checks)
 
 // ---------- Pure logic (tested by test_app.js) ----------
 
@@ -402,9 +402,13 @@ if (typeof module !== 'undefined') {
   var upd = false;     // a newer version is ready: show «تحديث»
   var swReg = null, wantReload = '', reloading = false;
   var standalone = function () { return matchMedia('(display-mode: standalone)').matches || !!navigator.standalone; };
-  var canInstall = function () { return PHONE && !prefs.installed && !standalone(); };
-  var setInstalled = function (yes) { // remembered, so the button also stays away in a normal browser tab
-    if (!!prefs.installed !== yes) { prefs.installed = yes; store('quran-prefs', prefs); }
+  // The button shows in every browser tab and never inside the installed app. Nothing is remembered: a tab cannot know later
+  // whether the app is still on the phone (Chrome on Android goes on saying "installed" after it is removed), and a
+  // missing button is worse than a spare one.
+  var installedNow = false; // installed during this visit
+  var canInstall = function () { return PHONE && !installedNow && !standalone(); };
+  var setInstalled = function (yes) {
+    installedNow = yes;
     refreshTop();
   };
   var reloadOnce = function () { if (!reloading) { reloading = true; location.reload(); } };
@@ -453,14 +457,6 @@ if (typeof module !== 'undefined') {
     }).catch(function () {}); // no worker (private window…): the app still works online
   };
   if (PHONE) {
-    if (standalone()) setTimeout(setInstalled, 0, true);
-    // Chrome on Android can say whether the app is on the phone right now (the manifest names itself in related_applications).
-    // "Installed once" alone would hide the button for good: after the app is removed, Chrome offers no install prompt for months.
-    else if (navigator.getInstalledRelatedApps && /Android/.test(navigator.userAgent)) {
-      var askPhone = function () { navigator.getInstalledRelatedApps().then(function (apps) { setInstalled(apps.length > 0); }, function () {}); };
-      askPhone();
-      document.addEventListener('visibilitychange', function () { if (!document.hidden) askPhone(); }); // back from removing or installing it
-    }
     window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); bip = e; setInstalled(false); });
     window.addEventListener('appinstalled', function () { bip = null; setInstalled(true); if (st.screen === 'install') history.back(); });
     if (navigator.serviceWorker) startUpdates();

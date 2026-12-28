@@ -106,8 +106,7 @@ wav.writeUInt32LE(8000, 24); wav.writeUInt32LE(8000, 28); wav.writeUInt16LE(1, 3
     await p.evaluate(() => dispatchEvent(new Event('appinstalled')));
     await p.waitForSelector(INSTALL, { state: 'detached' });
     await p.reload();
-    await p.waitForSelector(ABOUT);
-    assert.strictEqual(await p.locator(INSTALL).count(), 0);
+    await p.waitForSelector(INSTALL); // a later visit in a browser tab: offered again, the page cannot know the app is still there
     await c.close();
   }
   for (const [ua, words] of [['Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1', 'زر المشاركة'],
@@ -132,16 +131,11 @@ wav.writeUInt32LE(8000, 24); wav.writeUInt32LE(8000, 28); wav.writeUInt16LE(1, 3
     assert.strictEqual(await p.locator(INSTALL).count(), 0);
     await c.close();
   }
-  { // Android: installed once, then removed. The phone says it is not there, so the button comes back; installed again, it goes
-    const c = await phone(390, 844, { userAgent: 'Mozilla/5.0 (Linux; Android 15; Pixel 9) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/138.0.0.0 Mobile Safari/537.36' }), p = await c.newPage();
-    await p.addInitScript(() => {
-      localStorage.setItem('quran-prefs', JSON.stringify({ order: 'asc', installed: true }));
-      window.onPhone = []; navigator.getInstalledRelatedApps = () => Promise.resolve(window.onPhone);
-    });
+  { // installed once from this browser, then removed: nothing remembered hides the button
+    const c = await phone(390, 844), p = await c.newPage();
+    await p.addInitScript(() => localStorage.setItem('quran-prefs', JSON.stringify({ order: 'asc', installed: true })));
     await p.goto(URL0);
     await p.waitForSelector(INSTALL);
-    await p.evaluate(() => { window.onPhone = [{ platform: 'webapp' }]; document.dispatchEvent(new Event('visibilitychange')); });
-    await p.waitForSelector(INSTALL, { state: 'detached' });
     await c.close();
   }
   step('install: prompt, manual steps, hidden when installed, back after the app is removed');
