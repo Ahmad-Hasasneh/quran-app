@@ -1,9 +1,13 @@
-var SHELL = 'quran-shell-1797321924';
+var BUILD = 1798443523, SHELL = 'quran-shell-' + BUILD;
 self.addEventListener('install', function (e) {
   e.waitUntil(caches.open(SHELL).then(function (c) {
-    return c.addAll(['./', 'index.html', 'app.js', 'data.js', 'manifest.webmanifest', 'logo-192.png', 'logo-512.png', 'fonts/fonts.css']
+    return c.addAll(['./', 'index.html', 'app.js', 'data.js', 'manifest.webmanifest', 'logo-192.png', 'logo-512.png'].concat(["fonts/f1.woff2", "fonts/f10.woff2", "fonts/f11.woff2", "fonts/f2.woff2", "fonts/f3.woff2", "fonts/f4.woff2", "fonts/f5.woff2", "fonts/f6.woff2", "fonts/f7.woff2", "fonts/f8.woff2", "fonts/f9.woff2", "fonts/fonts.css"])
       .map(function (u) { return new Request(u, { cache: 'reload' }); })); // fresh copies, not the browser's
-  }).then(function () { return self.skipWaiting(); }));
+  }));
+});
+self.addEventListener('message', function (e) {
+  if (e.data === 'build') e.ports[0].postMessage(BUILD);
+  if (e.data === 'take') self.skipWaiting();
 });
 self.addEventListener('activate', function (e) {
   e.waitUntil(caches.keys().then(function (ks) {
