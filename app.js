@@ -224,7 +224,8 @@ if (typeof module !== 'undefined') {
     stop: '<path class="s" d="M7 7h10v10H7z"/>',
     trash: '<path d="M4.5 6.5h15M9.5 6V4h5v2M6.5 6.5l1 13h9l1-13M10.2 10.5v5M13.8 10.5v5"/>',
     pick: '<path d="M12 6.5H3.5M12 12H3.5M12 17.5H3.5M15.5 6.5 17.2 8l3.3-3.5M15.5 17.5l1.7 1.5 3.3-3.5"/>',
-    check: '<path d="m5 12.5 4.5 4.5L19 7.5"/>'
+    check: '<path d="m5 12.5 4.5 4.5L19 7.5"/>',
+    back: '<path d="M4.5 12h15M13.5 6l6 6-6 6"/>' // drawn, not the → letter: fonts place that letter differently
   };
   var icon = function (k, cls) { return '<svg class="ic' + (cls ? ' ' + cls : '') + '" viewBox="0 0 24 24" aria-hidden="true">' + ICONS[k] + '</svg>'; };
   var heart = function (on) { return icon('heart', on ? 'on' : ''); };
@@ -352,10 +353,10 @@ if (typeof module !== 'undefined') {
 
   var CHIPS = letterChips(RECITERS);
   var st = { screen: 'home', reciter: null, moshaf: null, focus: {}, filter: '*', pick: false };
-  // Filter panel: popular, favorites, (downloads), all, then one entry per first letter
+  // Filter panel: popular, all, favorites, (downloads), then one entry per first letter
   var HEART = '<span class="heart">♥</span> ';
-  var FILTERS = [{ k: '*', t: '<span class="star">★</span> المشهورون' }, { k: 'fr', t: HEART + 'القرّاء المفضلون' },
-    { k: 'ft', t: HEART + 'السور المفضلة' }].concat(APP ? [{ k: 'dl', t: '<span class="dli">↓</span> المحمّلة' }] : [], [{ k: 'all', t: 'الكل' }]);
+  var FILTERS = [{ k: '*', t: '<span class="star">★</span> المشهورون' }, { k: 'all', t: 'كل القرّاء' }, { k: 'fr', t: HEART + 'القرّاء المفضلون' },
+    { k: 'ft', t: HEART + 'السور المفضلة' }].concat(APP ? [{ k: 'dl', t: '<span class="dli">↓</span> المحمّلة' }] : []);
   var TITLES = { all: 'كل القرّاء', '*': 'القرّاء المشهورون', fr: 'القرّاء المفضلون', ft: 'السور المفضلة', dl: 'التلاوات المحمّلة' };
   var EMPTY = { fr: 'لم تُضف أي قارئ بعد — افتح صفحة القارئ واختر «أضف للمفضلة»',
     ft: 'لم تُضف أي سورة بعد — اختر «مفضّلة» أثناء الاستماع إلى السورة',
@@ -482,7 +483,7 @@ if (typeof module !== 'undefined') {
     if (ui.pos.s === j) setFocus({ s: j, i: Math.max(0, Math.min(ui.pos.i, sec.items.length - 1)) }, true);
   };
   var header = function (title) {
-    var back = APP && !atHome() ? '<span class="hback" title="رجوع">→</span>' : '';
+    var back = APP && !atHome() ? '<span class="hback" role="button" title="رجوع" aria-label="رجوع">' + icon('back') + '</span>' : '';
     return '<header><div class="ht">' + back + '<h1>' + esc(title) + '</h1></div>' +
       '<div class="sec hbtns" data-cols="9" data-name="top">' + topBtns() + '</div><div class="np" id="np"></div></header>';
   };
@@ -600,7 +601,7 @@ if (typeof module !== 'undefined') {
   };
 
   // ----- About: tips and sources, only what is true on this device -----
-  var REPO = 'github.com/Ahmad-Hasasneh/quran-app', SITE = 'ahmad-hasasneh.github.io/quran-app';
+  var REPO = 'github.com/quran-murattal/quran-app', SITE = 'quran-murattal.github.io';
   // [title, text, address, link text if not the address]
   var tips = function () {
     return [
