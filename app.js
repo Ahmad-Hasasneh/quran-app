@@ -454,6 +454,13 @@ if (typeof module !== 'undefined') {
   };
   if (PHONE) {
     if (standalone()) setTimeout(setInstalled, 0, true);
+    // Chrome on Android can say whether the app is on the phone right now (the manifest names itself in related_applications).
+    // "Installed once" alone would hide the button for good: after the app is removed, Chrome offers no install prompt for months.
+    else if (navigator.getInstalledRelatedApps && /Android/.test(navigator.userAgent)) {
+      var askPhone = function () { navigator.getInstalledRelatedApps().then(function (apps) { setInstalled(apps.length > 0); }, function () {}); };
+      askPhone();
+      document.addEventListener('visibilitychange', function () { if (!document.hidden) askPhone(); }); // back from removing or installing it
+    }
     window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); bip = e; setInstalled(false); });
     window.addEventListener('appinstalled', function () { bip = null; setInstalled(true); if (st.screen === 'install') history.back(); });
     if (navigator.serviceWorker) startUpdates();

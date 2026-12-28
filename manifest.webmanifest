@@ -7,8 +7,12 @@
  "scope": "./",
  "display": "standalone",
  "orientation": "portrait",
- "background_color": "#f2f5f0",
- "theme_color": "#0f3d2e",
+ "related_applications": [
+  {
+   "platform": "webapp",
+   "url": "manifest.webmanifest"
+  }
+ ],
  "icons": [
   {
    "src": "logo-192.png",
