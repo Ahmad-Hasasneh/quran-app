@@ -605,7 +605,8 @@ if (typeof module !== 'undefined') {
   // [title, text, address, link text if not the address]
   var tips = function () {
     return [
-      canInstall() && ['ثبّت التطبيق', 'اضغط «تثبيت التطبيق» في أعلى الصفحة الرئيسية، ليفتح من شاشتك مثل أي تطبيق آخر.'],
+      // Always here in a browser tab, even when the top button is away because the app was installed once: no dead end
+      PHONE && !standalone() && ['ثبّت التطبيق', 'اضغط هنا لتثبيت التطبيق على جهازك، ليفتح من شاشتك مثل أي تطبيق آخر.', '', '', 'install'],
       TOUCH && ['أطفئ الشاشة واستمع', 'تستمر التلاوة والشاشة مطفأة، أو وأنت تستخدم تطبيقاً آخر.'],
       TOUCH && ['تحكّم من شاشة القفل', 'شغّل وأوقف وانتقل بين السور من شاشة القفل أو من الإشعارات، دون فتح التطبيق.'],
       MACAPP && ['من لوحة المفاتيح', 'المسافة للتشغيل والإيقاف، والأسهم وEnter للتنقل والاختيار، وEsc للرجوع.'],
@@ -640,7 +641,7 @@ if (typeof module !== 'undefined') {
       tab('sources', 'المصادر', src) + '</div><div class="abver">الإصدار <span class="ltr">' + VERSION + '</span></div></div>' +
       '<div class="scroll" id="scroll"><div class="sec list" data-cols="' + cols + '" data-name="cards">' + (src ? sources() : tips()).map(function (c) {
         // Links open on the phone only: the Mac window and the TV would leave the app or do nothing, so they show the address
-        return '<div class="f acard"' + (PHONE && c[2] ? ' data-act="link"' : '') + '><div class="nm">' + c[0] + '</div><div class="sub">' + c[1] + '</div>' +
+        return '<div class="f acard' + (c[4] ? ' go' : '') + '"' + (c[4] ? ' role="button" data-act="' + c[4] + '"' : PHONE && c[2] ? ' data-act="link"' : '') + '><div class="nm">' + c[0] + '</div><div class="sub">' + c[1] + '</div>' +
           (c[2] ? '<div class="addr ltr">' + (PHONE ? link(c[2], c[3]) : c[2]) + '</div>' : '') + '</div>';
       }).join('') + '</div></div>' + footer(APP ? '<b>Esc</b> للرجوع' : '<b>الأسهم</b> للتنقل · <b>OK</b> لاختيار القسم · <b>رجوع</b> للصفحة الرئيسية');
     return { html: h, focus: { n: 'tabs', i: src ? 1 : 0 } };
