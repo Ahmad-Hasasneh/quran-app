@@ -1,7 +1,8 @@
 #!/bin/bash
 # Builds the phone web app (installable from Chrome on Android) into ./site from the shared page in ../app.
 # Run: ./build.sh            build only
-#      ./build.sh publish    build, then push ./site to GitHub Pages (https://ahmad-hasasneh.github.io/quran-app/)
+#      ./build.sh publish    build, then push ./site to GitHub Pages: https://quran-murattal.github.io/ (the link to share)
+#                            and https://ahmad-hasasneh.github.io/quran-app/ (the first link, kept for people who installed from it)
 # The public site never includes private lists (app/data-extra.js, ids above 900000).
 set -euo pipefail
 cd "$(dirname "$0")"
@@ -93,6 +94,7 @@ if [ "${1:-}" = publish ]; then
   cd "$OUT"
   git add -A
   git commit -q -m "Update the Quran web app" -m "Co-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>" || echo "nothing new to publish"
-  git push -q origin HEAD:gh-pages
-  echo "published: https://ahmad-hasasneh.github.io/quran-app/"
+  git push -q https://github.com/quran-murattal/quran-murattal.github.io.git HEAD:main
+  git push -q origin HEAD:gh-pages # the first link: same app, so nobody has to install again
+  echo "published: https://quran-murattal.github.io/ and https://ahmad-hasasneh.github.io/quran-app/"
 fi

@@ -14,8 +14,8 @@ Listen to the Holy Quran from 240+ reciters on your **phone**, **Mac** and **LG 
 
 تطبيق بسيط للاستماع إلى القرآن الكريم بأصوات أكثر من ٢٤٠ قارئاً، على الجوال والماك وتلفاز LG.
 
-- **الجوال:** افتح الرابط https://ahmad-hasasneh.github.io/quran-app/ واضغط «تثبيت التطبيق» في أعلى الصفحة. إن لم يدعم متصفحك التثبيت المباشر، فستظهر لك الخطوات. يستمر التشغيل والشاشة مطفأة، وعند صدور نسخة جديدة يظهر زر «تحديث».
-- **الماك:** نزّل ملف `Quran-…-mac.zip` من صفحة [الإصدارات](https://github.com/Ahmad-Hasasneh/quran-app/releases/latest)، افتحه، واسحب التطبيق إلى مجلد التطبيقات. أول مرة: انقر عليه بالزر الأيمن ← فتح، أو من «إعدادات النظام ← الخصوصية والأمن» اختر «فتح على أي حال».
+- **الجوال:** افتح الرابط https://quran-murattal.github.io/ واضغط «تثبيت التطبيق» في أعلى الصفحة. إن لم يدعم متصفحك التثبيت المباشر، فستظهر لك الخطوات. يستمر التشغيل والشاشة مطفأة، وعند صدور نسخة جديدة يظهر زر «تحديث».
+- **الماك:** نزّل ملف `Quran-…-mac.zip` من صفحة [الإصدارات](https://github.com/quran-murattal/quran-app/releases/latest)، افتحه، واسحب التطبيق إلى مجلد التطبيقات. أول مرة: انقر عليه بالزر الأيمن ← فتح، أو من «إعدادات النظام ← الخصوصية والأمن» اختر «فتح على أي حال».
 - **تلفاز LG:** نزّل ملف `.ipk` من صفحة الإصدارات وثبّته بوضع المطوّر (الخطوات بالإنجليزية في الأسفل).
 
 </div>
@@ -35,7 +35,7 @@ Listen to the Holy Quran from 240+ reciters on your **phone**, **Mac** and **LG 
 
 ### Phone or any browser
 
-1. Open **https://ahmad-hasasneh.github.io/quran-app/**.
+1. Open **https://quran-murattal.github.io/**.
 2. Tap **تثبيت التطبيق** (Install) at the top. Chrome, Edge and Samsung Internet install it right away; in other browsers
    (Safari, Firefox, inside Facebook or Instagram) the button shows the steps for that browser.
 
@@ -46,7 +46,7 @@ Tested on Android. iPhone (Safari → Share → Add to Home Screen) should work 
 
 ### Mac (macOS 13 or later, Apple-chip or Intel)
 
-1. Download `Quran-<version>-mac.zip` from the [latest release](https://github.com/Ahmad-Hasasneh/quran-app/releases/latest).
+1. Download `Quran-<version>-mac.zip` from the [latest release](https://github.com/quran-murattal/quran-app/releases/latest).
 2. Open the zip and drag **القرآن الكريم.app** to Applications.
 3. The app isn't signed with an Apple developer certificate, so the first time macOS will refuse to open it. Either
    right-click the app → **Open**, or go to **System Settings → Privacy & Security** and click **Open Anyway**.
@@ -58,8 +58,8 @@ Apps from outside the LG store need Developer Mode:
 1. Install the **Developer Mode** app from the LG Content Store on the TV, sign in with an LG developer account and turn it on.
 2. On a computer, install the webOS CLI: `npm install -g @webos-tools/cli`
 3. Add the TV: `ares-setup-device` (use the IP address and passphrase shown in the Developer Mode app).
-4. Download the `.ipk` from the [latest release](https://github.com/Ahmad-Hasasneh/quran-app/releases/latest) and run
-   `ares-install -d <your-tv-name> com.hasasneh.quran_<version>_all.ipk`
+4. Download the `.ipk` from the [latest release](https://github.com/quran-murattal/quran-app/releases/latest) and run
+   `ares-install -d <your-tv-name> Quran-<version>-lgtv.ipk`
 
 <p align="center"><img src="docs/tv-reciter.png" width="720" alt="The app on a TV"></p>
 

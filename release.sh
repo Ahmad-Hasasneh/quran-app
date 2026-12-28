@@ -9,5 +9,7 @@ mac/build.sh release
 TMP=$(mktemp -d)
 cp app/index.html app/app.js app/data.js app/appinfo.json app/icon.png app/largeIcon.png "$TMP/"
 ares-package "$TMP" -o dist >/dev/null
+V=$(sed -n 's/.*"version": *"\([^"]*\)".*/\1/p' app/appinfo.json)
+mv dist/*.ipk "dist/Quran-$V-lgtv.ipk"
 rm -rf "$TMP"
 ls -lh dist
