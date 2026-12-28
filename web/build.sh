@@ -50,7 +50,8 @@ assert 'QURAN_BUILD' in html and 'manifest.webmanifest' in html
 open(out + '/index.html', 'w', encoding='utf-8').write(html)
 
 json.dump({'name': 'القرآن الكريم', 'short_name': 'القرآن', 'lang': 'ar', 'dir': 'rtl', 'start_url': './', 'scope': './',
-           'display': 'standalone', 'orientation': 'portrait', 'background_color': '#f2f5f0', 'theme_color': '#0f3d2e',
+           'display': 'standalone', 'orientation': 'portrait',
+           'related_applications': [{'platform': 'webapp', 'url': 'manifest.webmanifest'}],  # lets the page ask: installed right now? 'background_color': '#f2f5f0', 'theme_color': '#0f3d2e',
            'icons': [{'src': 'logo-192.png', 'sizes': '192x192', 'type': 'image/png'},
                      {'src': 'logo-512.png', 'sizes': '512x512', 'type': 'image/png'},
                      {'src': 'logo-maskable-512.png', 'sizes': '512x512', 'type': 'image/png', 'purpose': 'maskable'}]},

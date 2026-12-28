@@ -132,7 +132,19 @@ wav.writeUInt32LE(8000, 24); wav.writeUInt32LE(8000, 28); wav.writeUInt16LE(1, 3
     assert.strictEqual(await p.locator(INSTALL).count(), 0);
     await c.close();
   }
-  step('install: prompt, manual steps, hidden when installed');
+  { // Android: installed once, then removed. The phone says it is not there, so the button comes back; installed again, it goes
+    const c = await phone(390, 844, { userAgent: 'Mozilla/5.0 (Linux; Android 15; Pixel 9) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/138.0.0.0 Mobile Safari/537.36' }), p = await c.newPage();
+    await p.addInitScript(() => {
+      localStorage.setItem('quran-prefs', JSON.stringify({ order: 'asc', installed: true }));
+      window.onPhone = []; navigator.getInstalledRelatedApps = () => Promise.resolve(window.onPhone);
+    });
+    await p.goto(URL0);
+    await p.waitForSelector(INSTALL);
+    await p.evaluate(() => { window.onPhone = [{ platform: 'webapp' }]; document.dispatchEvent(new Event('visibilitychange')); });
+    await p.waitForSelector(INSTALL, { state: 'detached' });
+    await c.close();
+  }
+  step('install: prompt, manual steps, hidden when installed, back after the app is removed');
 
   // ----- Update -----
   {
