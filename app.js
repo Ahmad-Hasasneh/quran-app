@@ -1,4 +1,4 @@
-var VERSION = '1.7.1'; // the same as in appinfo.json (test_app.js checks)
+var VERSION = '1.7.2'; // the same as in appinfo.json (test_app.js checks)
 
 // ---------- Pure logic (tested by test_app.js) ----------
 
@@ -608,8 +608,8 @@ if (typeof module !== 'undefined') {
   // [title, text, address, link text if not the address]
   var tips = function () {
     return [
-      // Always here in a browser tab, even when the top button is away because the app was installed once: no dead end
-      PHONE && !standalone() && ['ثبّت التطبيق', 'اضغط هنا لتثبيت التطبيق على جهازك، ليفتح من شاشتك مثل أي تطبيق آخر.', '', '', 'install'],
+      // Always here in the phone build, whatever the top button does: no dead end
+      PHONE && ['ثبّت التطبيق', 'إن لم يكن التطبيق على شاشتك الرئيسية، فاضغط هنا لتثبيته، ليفتح مثل أي تطبيق آخر.', '', '', 'install'],
       TOUCH && ['أطفئ الشاشة واستمع', 'تستمر التلاوة والشاشة مطفأة، أو وأنت تستخدم تطبيقاً آخر.'],
       TOUCH && ['تحكّم من شاشة القفل', 'شغّل وأوقف وانتقل بين السور من شاشة القفل أو من الإشعارات، دون فتح التطبيق.'],
       MACAPP && ['من لوحة المفاتيح', 'المسافة للتشغيل والإيقاف، والأسهم وEnter للتنقل والاختيار، وEsc للرجوع.'],
