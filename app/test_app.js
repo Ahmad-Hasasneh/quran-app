@@ -2,6 +2,8 @@
 var assert = require('assert');
 var a = require('./app.js');
 
+assert.strictEqual(a.VERSION, require('./appinfo.json').version); // bump both together
+
 assert.deepStrictEqual(a.parseList('1-3,5,7-8'), [1, 2, 3, 5, 7, 8]);
 assert.strictEqual(a.parseList('1-114').length, 114);
 assert.strictEqual(a.audioUrl('https://cdn.mp3quran.net/audio/abdulbasit-abdulsamad/r3/', 2),
@@ -16,16 +18,35 @@ assert.strictEqual(a.afterEnd(undefined), 1);       // unknown pref falls back t
 
 var yes = function () { return true; };
 assert.strictEqual(a.pickNext(4, 1, 1, yes), 2);
-assert.strictEqual(a.pickNext(4, 3, 1, yes), -1);   // end of the list
+assert.strictEqual(a.pickNext(4, 3, 1, yes), 0);    // end of the list: round to the first
 assert.strictEqual(a.pickNext(4, 1, -1, yes), 0);
-assert.strictEqual(a.pickNext(4, 0, -1, yes), -1);  // start of the list (descending)
+assert.strictEqual(a.pickNext(4, 0, -1, yes), 3);   // start of the list (descending): round to the last
 assert.strictEqual(a.pickNext(4, 2, 0, yes), 2);    // repeat
 assert.strictEqual(a.pickNext(4, -1, 1, yes), 0);   // current track no longer in the list: start over
+assert.strictEqual(a.pickNext(4, -1, -1, yes), 3);
+assert.strictEqual(a.pickNext(1, 0, 1, yes), 0);    // a list of one: itself again
 var only = function (ok) { return function (j) { return ok.indexOf(j) >= 0; }; }; // offline: downloaded ones only
 assert.strictEqual(a.pickNext(6, 0, 1, only([3, 5])), 3);
 assert.strictEqual(a.pickNext(6, 5, -1, only([0, 3])), 3);
-assert.strictEqual(a.pickNext(6, 3, 1, only([0, 3])), -1);
+assert.strictEqual(a.pickNext(6, 3, 1, only([0, 3])), 0);  // round to the first one that can play
+assert.strictEqual(a.pickNext(6, 0, -1, only([0, 3])), 3);
+assert.strictEqual(a.pickNext(6, 3, 1, only([3])), 3);     // nothing else can play: itself
+assert.strictEqual(a.pickNext(6, 3, 1, only([])), -1);
 assert.strictEqual(a.pickNext(6, 2, 0, only([3])), -1); // repeat, but this one isn't downloaded
+
+// Automatic reconnecting: quick at first, then every 15 s, without end
+assert.deepStrictEqual([1, 2, 3, 4, 5, 50].map(a.backoff), [1000, 2000, 4000, 8000, 15000, 15000]);
+
+// After a failure: afterFail(MediaError code or 0 for a stall, errors in a row, has it played, did the server answer)
+assert.strictEqual(a.afterFail(4, 1, false, undefined), 'retry'); // first error: may be a hiccup
+assert.strictEqual(a.afterFail(4, 2, false, undefined), 'probe'); // missing file or dead connection? ask the server
+assert.strictEqual(a.afterFail(4, 9, false, false), 'probe');     // no answer: never skipped, however long it takes
+assert.strictEqual(a.afterFail(4, 3, false, true), 'skip');       // the server answers, the file still fails
+assert.strictEqual(a.afterFail(0, 9, false, true), 'retry');      // a stall is a slow connection, not a bad file
+assert.strictEqual(a.afterFail(2, 9, true, true), 'retry');       // it was playing: keep the place, never skip
+assert.strictEqual(a.afterFail(4, 9, true, true), 'retry');
+assert.strictEqual(a.afterFail(3, 2, true, true), 'retry');
+assert.strictEqual(a.afterFail(3, 3, true, false), 'skip');       // …unless the sound itself can't be decoded
 
 // Favorites toggle
 assert.deepStrictEqual(a.toggleIn([], 5), [5]);
@@ -108,4 +129,19 @@ assert.deepStrictEqual(a.matchList(L, 'انعام', nameOf), [6]);            //
 assert.deepStrictEqual(a.matchList(L, '6', nameOf), [6, 60, 67]);        // numbers: starting with
 assert.deepStrictEqual(a.matchList(L, '٦٧', nameOf), [67]);
 assert.deepStrictEqual(a.matchList(L, 'zzz', nameOf), []);
+
+// Install steps: the right sheet for browsers without an install prompt
+var AND = 'Mozilla/5.0 (Linux; Android 15; Pixel 9', IP = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) ';
+var MAC = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) ', SAF = 'Version/18.5 Safari/605.1.15';
+assert.strictEqual(a.installKind(IP + 'Version/18.5 Mobile/15E148 Safari/604.1', 5), 'safari');
+assert.strictEqual(a.installKind(MAC + SAF, 5), 'safari');                                          // iPad
+assert.strictEqual(a.installKind(MAC + SAF, 0), 'mac');
+assert.strictEqual(a.installKind(IP + 'CriOS/138.0 Mobile/15E148 Safari/604.1', 5), 'ios');
+assert.strictEqual(a.installKind(IP + 'Mobile/15E148 Instagram 390.0', 5), 'inapp');
+assert.strictEqual(a.installKind(IP + 'Mobile/15E148', 5), 'inapp');                                // any other app's web view
+assert.strictEqual(a.installKind(AND + '; wv) AppleWebKit/537.36 Version/4.0 Chrome/138.0 Mobile Safari/537.36 [FB_IAB/FB4A;FBAV/520]', 5), 'inapp');
+assert.strictEqual(a.installKind(AND + ') AppleWebKit/537.36 Chrome/138.0.0.0 Mobile Safari/537.36', 5), 'android');
+assert.strictEqual(a.installKind('Mozilla/5.0 (Android 15; Mobile; rv:140.0) Gecko/140.0 Firefox/140.0', 5), 'android');
+assert.strictEqual(a.installKind('Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:140.0) Gecko/20100101 Firefox/140.0', 0), 'firefox');
+assert.strictEqual(a.installKind('Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/138.0.0.0 Safari/537.36', 10), 'desktop');
 console.log('ok');

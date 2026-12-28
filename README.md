@@ -14,7 +14,7 @@ Listen to the Holy Quran from 240+ reciters on your **phone**, **Mac** and **LG 
 
 تطبيق بسيط للاستماع إلى القرآن الكريم بأصوات أكثر من ٢٤٠ قارئاً، على الجوال والماك وتلفاز LG.
 
-- **الجوال:** افتح الرابط https://ahmad-hasasneh.github.io/quran-app/ في متصفح Chrome، ثم من القائمة ⋮ اختر «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية». يستمر التشغيل والشاشة مطفأة.
+- **الجوال:** افتح الرابط https://ahmad-hasasneh.github.io/quran-app/ واضغط «تثبيت التطبيق» في أعلى الصفحة. إن لم يدعم متصفحك التثبيت المباشر، فستظهر لك الخطوات. يستمر التشغيل والشاشة مطفأة، وعند صدور نسخة جديدة يظهر زر «تحديث».
 - **الماك:** نزّل ملف `Quran-…-mac.zip` من صفحة [الإصدارات](https://github.com/Ahmad-Hasasneh/quran-app/releases/latest)، افتحه، واسحب التطبيق إلى مجلد التطبيقات. أول مرة: انقر عليه بالزر الأيمن ← فتح، أو من «إعدادات النظام ← الخصوصية والأمن» اختر «فتح على أي حال».
 - **تلفاز LG:** نزّل ملف `.ipk` من صفحة الإصدارات وثبّته بوضع المطوّر (الخطوات بالإنجليزية في الأسفل).
 
@@ -33,12 +33,15 @@ Listen to the Holy Quran from 240+ reciters on your **phone**, **Mac** and **LG 
 
 ## Install
 
-### Phone (Android)
+### Phone or any browser
 
-1. Open **https://ahmad-hasasneh.github.io/quran-app/** in Chrome.
-2. Menu ⋮ → **Install app** (or **Add to Home screen**).
+1. Open **https://ahmad-hasasneh.github.io/quran-app/**.
+2. Tap **تثبيت التطبيق** (Install) at the top. Chrome, Edge and Samsung Internet install it right away; in other browsers
+   (Safari, Firefox, inside Facebook or Instagram) the button shows the steps for that browser.
 
-It opens like a normal app, works offline for downloaded surahs, and updates itself when you open it online.
+It opens like a normal app and works offline for downloaded surahs. Inside the installed app the install button is gone.
+Opening the app online always gives you the newest version; if a new one comes out while it is open, an **تحديث** (Update)
+button appears at the top. Updating never touches your downloads or favorites.
 Tested on Android. iPhone (Safari → Share → Add to Home Screen) should work but has not been tested.
 
 ### Mac (macOS 13 or later, Apple-chip or Intel)
@@ -72,6 +75,9 @@ One page (`app/index.html`, `app/app.js`, `app/data.js`) runs everywhere:
 
 ```sh
 node app/test_app.js           # tests
+node web/test-pwa.cjs          # install, update and about screen in a real browser (needs Playwright, see the file)
+node web/test-playback.cjs     # playback carries on through track ends, network cuts and missing files (same)
+node web/test-ui.cjs           # every button with a real mouse and touch, progress bar inside the screen (same, slow)
 python3 app/build_data.py      # refresh reciters from mp3quran.net (writes app/data.js)
 mac/build.sh                   # build the Mac app and install it in /Applications
 web/build.sh                   # build the phone app into web/site

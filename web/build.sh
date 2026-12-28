@@ -19,8 +19,9 @@ sips -z 192 192 ../mac/icon-1024.png --out "$OUT/logo-192.png" >/dev/null
 cp icon-maskable-512.png "$OUT/logo-maskable-512.png" # full square, for Android to cut to its own shape
 
 python3 -I - "$TV" "$OUT" <<'PY'
-import json, re, sys, time
+import json, os, re, sys, time
 tv, out = sys.argv[1], sys.argv[2]
+BUILD = int(time.time())  # the page and its service worker carry the same number: that is how the app knows a newer one is out
 
 # data.js without the special lists
 src = open(tv + '/data.js', encoding='utf-8').read()
@@ -32,7 +33,7 @@ open(out + '/data.js', 'w', encoding='utf-8').write(
     '// Built by web/build.sh from app/data.js\nvar SUWAR = ' + suwar + ';\nvar RECITERS = ' +
     json.dumps(reciters, ensure_ascii=False, separators=(',', ':')) + ';\n')
 
-# index.html: local fonts, phone flag, install manifest, service worker
+# index.html: local fonts, phone flag, install manifest (app.js registers the service worker)
 html = open(tv + '/index.html', encoding='utf-8').read()
 html, n = re.subn(r'<link rel="stylesheet" href="https://fonts.googleapis.com[^>]*>', '<link rel="stylesheet" href="fonts/fonts.css">', html)
 assert n == 1, 'font link not found'
@@ -43,14 +44,8 @@ html = html.replace('<meta charset="utf-8">', '''<meta charset="utf-8">
 <meta name="theme-color" content="#0f3d2e">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="logo-192.png">''', 1)
-html = html.replace('<script src="data.js"></script>', '<script>window.QURAN_PHONE = true;</script>\n  <script src="data.js"></script>', 1)
-html = html.replace('</body>', '''  <script>if ('serviceWorker' in navigator) { // a new version took over: reload once to use it (not while a recitation plays)
-    var hadSW = !!navigator.serviceWorker.controller;
-    navigator.serviceWorker.register('sw.js');
-    navigator.serviceWorker.addEventListener('controllerchange', function () { var a = document.querySelector('audio'); if (hadSW && (!a || a.paused)) location.reload(); });
-  }</script>
-</body>''', 1)
-assert 'QURAN_PHONE' in html and 'serviceWorker' in html
+html = html.replace('<script src="data.js"></script>', '<script>window.QURAN_PHONE = true; window.QURAN_BUILD = %d;</script>\n  <script src="data.js"></script>' % BUILD, 1)
+assert 'QURAN_BUILD' in html and 'manifest.webmanifest' in html
 open(out + '/index.html', 'w', encoding='utf-8').write(html)
 
 json.dump({'name': 'القرآن الكريم', 'short_name': 'القرآن', 'lang': 'ar', 'dir': 'rtl', 'start_url': './', 'scope': './',
@@ -62,12 +57,18 @@ json.dump({'name': 'القرآن الكريم', 'short_name': 'القرآن', 'l
 
 # Service worker: the app itself works offline (network first, so updates arrive when online).
 # Downloaded recitations live in their own cache ('quran-audio'), which updates never touch.
-open(out + '/sw.js', 'w').write('''var SHELL = 'quran-shell-%d';
+# A new worker waits until the app tells it to take over (app.js, startUpdates): at once on a fresh open, or when the user taps «تحديث».
+fonts = json.dumps(['fonts/' + f for f in sorted(os.listdir(out + '/fonts')) if f.endswith(('.css', '.woff2'))])
+open(out + '/sw.js', 'w').write('''var BUILD = %d, SHELL = 'quran-shell-' + BUILD;
 self.addEventListener('install', function (e) {
   e.waitUntil(caches.open(SHELL).then(function (c) {
-    return c.addAll(['./', 'index.html', 'app.js', 'data.js', 'manifest.webmanifest', 'logo-192.png', 'logo-512.png', 'fonts/fonts.css']
+    return c.addAll(['./', 'index.html', 'app.js', 'data.js', 'manifest.webmanifest', 'logo-192.png', 'logo-512.png'].concat(%s)
       .map(function (u) { return new Request(u, { cache: 'reload' }); })); // fresh copies, not the browser's
-  }).then(function () { return self.skipWaiting(); }));
+  }));
+});
+self.addEventListener('message', function (e) {
+  if (e.data === 'build') e.ports[0].postMessage(BUILD);
+  if (e.data === 'take') self.skipWaiting();
 });
 self.addEventListener('activate', function (e) {
   e.waitUntil(caches.keys().then(function (ks) {
@@ -84,7 +85,7 @@ self.addEventListener('fetch', function (e) {
     return caches.match(e.request, { ignoreSearch: true }).then(function (r) { return r || caches.match('index.html'); });
   }));
 });
-''' % int(time.time()))
+''' % (BUILD, fonts))
 print('site built:', sum(len(r['m']) for r in reciters), 'lists')
 PY
 
