@@ -446,12 +446,22 @@
     .phone .btn.round { width: 60px; height: 60px; font-size: 36px; }
     .phone .btn.round.main { width: 84px; height: 84px; font-size: 52px; }
   }
+  /* Choosing surahs to download: the chosen cards, and a button with nothing to act on */
+  .abtn.dim { opacity: .45; }
+  .mac .sura.sel, .mac .sura.sel.focus { background: var(--green-soft); border-color: var(--gold); color: var(--ink); transform: none;
+    box-shadow: inset 0 0 0 3px var(--gold); }
+  .phone .sura.sel, .phone .sura.sel.focus { box-shadow: inset 0 0 0 2px var(--gold); }
+  .mac .sura.sel .num::before, .mac .sura.sel .num::after { background: var(--gold); } /* the number's star fills with gold: chosen */
+  .phone .f { -webkit-tap-highlight-color: transparent; } /* the pressed look is ours */
+  @media (hover: none) { /* a finger leaves the focus on the last card touched: while choosing, only the chosen ones may stand out */
+    .phone .picking .sura.focus:not(.sel) { background: var(--surface); border-color: var(--line); color: var(--ink); box-shadow: var(--shadow); }
+  }
 </style>
 </head>
 <body>
   <div id="app"></div>
   <audio id="audio" preload="auto"></audio>
-  <script>window.QURAN_PHONE = true; window.QURAN_BUILD = 1798450190;</script>
+  <script>window.QURAN_PHONE = true; window.QURAN_BUILD = 1798528374;</script>
   <script src="data.js"></script>
   <script src="app.js"></script>
 </body>

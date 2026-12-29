@@ -1,4 +1,4 @@
-var VERSION = '1.7.2'; // the same as in appinfo.json (test_app.js checks)
+var VERSION = '1.7.3'; // the same as in appinfo.json (test_app.js checks)
 
 // ---------- Pure logic (tested by test_app.js) ----------
 
@@ -50,6 +50,11 @@ function afterFail(code, fails, played, reached) {
 function norm(t) {
   return String(t).replace(/[\u064B-\u065F\u0670\u0640]/g, '').replace(/[أإآٱ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي')
     .replace(/[٠-٩]/g, function (c) { return c.charCodeAt(0) - 0x660; }).replace(/\s+/g, '').toLowerCase();
+}
+// A reciter's name matches the typed text when every typed word is somewhere in it: «عبد الباسط» finds «عبدالباسط عبدالصمد».
+function nameHas(name, typed) {
+  var n = norm(name);
+  return String(typed || '').split(/\s+/).map(norm).every(function (w) { return n.indexOf(w) >= 0; });
 }
 // Surah numbers in `list` that match the typed query: digits = number starting with them, otherwise part of the name.
 function matchList(list, q, nameOf) {
@@ -192,7 +197,7 @@ function installKind(ua, touch) {
 }
 
 if (typeof module !== 'undefined') {
-  module.exports = { VERSION: VERSION, installKind: installKind, parseList: parseList, audioUrl: audioUrl, afterEnd: afterEnd, pickNext: pickNext, backoff: backoff, afterFail: afterFail, toggleIn: toggleIn, norm: norm, matchList: matchList,
+  module.exports = { VERSION: VERSION, installKind: installKind, nameHas: nameHas, parseList: parseList, audioUrl: audioUrl, afterEnd: afterEnd, pickNext: pickNext, backoff: backoff, afterFail: afterFail, toggleIn: toggleIn, norm: norm, matchList: matchList,
     fmtTime: fmtTime, move: move, letterChips: letterChips, chipFor: chipFor,
     okGate: okGate, posOf: posOf, screenSaverReply: screenSaverReply };
 } else {
@@ -225,6 +230,7 @@ if (typeof module !== 'undefined') {
     trash: '<path d="M4.5 6.5h15M9.5 6V4h5v2M6.5 6.5l1 13h9l1-13M10.2 10.5v5M13.8 10.5v5"/>',
     pick: '<path d="M12 6.5H3.5M12 12H3.5M12 17.5H3.5M15.5 6.5 17.2 8l3.3-3.5M15.5 17.5l1.7 1.5 3.3-3.5"/>',
     check: '<path d="m5 12.5 4.5 4.5L19 7.5"/>',
+    close: '<path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/>',
     back: '<path d="M4.5 12h15M13.5 6l6 6-6 6"/>' // drawn, not the → letter: fonts place that letter differently
   };
   var icon = function (k, cls) { return '<svg class="ic' + (cls ? ' ' + cls : '') + '" viewBox="0 0 24 24" aria-hidden="true">' + ICONS[k] + '</svg>'; };
@@ -352,7 +358,7 @@ if (typeof module !== 'undefined') {
   };
 
   var CHIPS = letterChips(RECITERS);
-  var st = { screen: 'home', reciter: null, moshaf: null, focus: {}, filter: '*', pick: false };
+  var st = { screen: 'home', reciter: null, moshaf: null, focus: {}, filter: '*', pick: false, sel: {} }; // pick: choosing surahs; sel: the chosen ones
   // Filter panel: popular, all, favorites, (downloads), then one entry per first letter
   var HEART = '<span class="heart">♥</span> ';
   var FILTERS = [{ k: '*', t: '<span class="star">★</span> المشهورون' }, { k: 'all', t: 'كل القرّاء' }, { k: 'fr', t: HEART + 'القرّاء المفضلون' },
@@ -360,7 +366,7 @@ if (typeof module !== 'undefined') {
   var TITLES = { all: 'كل القرّاء', '*': 'القرّاء المشهورون', fr: 'القرّاء المفضلون', ft: 'السور المفضلة', dl: 'التلاوات المحمّلة' };
   var EMPTY = { fr: 'لم تُضف أي قارئ بعد — افتح صفحة القارئ واختر «أضف للمفضلة»',
     ft: 'لم تُضف أي سورة بعد — اختر «مفضّلة» أثناء الاستماع إلى السورة',
-    dl: 'لا توجد تلاوات محمّلة بعد — افتح صفحة القارئ واختر «تنزيل الكل» أو «اختيار سور»' };
+    dl: 'لا توجد تلاوات محمّلة بعد — افتح صفحة القارئ واختر «تنزيل الكل» أو «اختر للتنزيل»' };
   var LETTERS = CHIPS.filter(function (c) { return c.k !== '*'; }).map(function (c) { return c.k; });
   var inFilter = function (r, k) {
     return k === 'all' || (k === '*' ? r.p : k === 'fr' ? fav.r.indexOf(r.i) >= 0
@@ -503,7 +509,7 @@ if (typeof module !== 'undefined') {
         (r.p ? '<span class="star">★</span> ' : '') + (fav.r.indexOf(r.i) >= 0 ? HEART : '') + tilawat(r.m.length) +
         (d ? ' · ' + d + ' محمّلة' : '') + '</div></div><span class="chev"></span></div>';
     };
-    if (q) RECITERS.forEach(function (r, i) { if (norm(r.n).indexOf(q) >= 0) rows.push(rrow(r, i)); });
+    if (q) RECITERS.forEach(function (r, i) { if (nameHas(r.n, st.q)) rows.push(rrow(r, i)); });
     else if (st.filter === 'ft') rows = favTracks().map(function (t, j) {
       return '<div class="f row" data-act="favtrack" data-i="' + j + '"><span class="av num">' + t.s + '</span><div class="tx"><div class="nm">' +
         esc(tname(t.m, t.s)) + '</div><div class="sub">' + esc(t.r.n) + (t.r.m.length > 1 ? ' · ' + esc(t.m.n) : '') +
@@ -616,7 +622,7 @@ if (typeof module !== 'undefined') {
       !APP && ['أزرار الريموت', 'أزرار التشغيل والإيقاف والتقديم والترجيع تعمل في كل الصفحات. كل ضغطة تقديم أو ترجيع بثلاثين ثانية.'],
       !APP && ['تنقّل أسرع', 'زر القنوات CH ينقلك بسرعة في القوائم الطويلة. وفي صفحة القارئ اكتب رقم السورة لتصل إليها مباشرة.'],
       !APP && ['اختر القارئ بحرفه', 'في الصفحة الرئيسية اضغط السهم الأيمن للوصول إلى لوحة التصفية، ثم اختر أول حرف من اسم القارئ.'],
-      APP && ['استمع بلا إنترنت', 'افتح صفحة القارئ واختر «تنزيل الكل» أو «اختيار سور». تجد ما نزّلته تحت «المحمّلة» في الصفحة الرئيسية.'],
+      APP && ['استمع بلا إنترنت', 'افتح صفحة القارئ واختر «تنزيل الكل»، أو اضغط مطولاً على أي سورة لتحديد ما تريد ثم اضغط «تنزيل». تجد ما نزّلته تحت «المحمّلة» في الصفحة الرئيسية.'],
       ['احفظ ما تحب', 'اضغط القلب في صفحة القارئ أو أثناء الاستماع إلى السورة. تجد مفضلتك في الصفحة الرئيسية.'],
       ['ترتيب التشغيل والتكرار', 'من زر الترتيب في المشغّل اختر الترتيب التصاعدي أو التنازلي، أو كرّر السورة نفسها.'],
       ['بحث سهل', 'اكتب الاسم كما تعرفه، فالهمزات والتشكيل لا تؤثر. ويمكنك البحث عن السورة برقمها، مثل ٦٧ لسورة الملك.'],
@@ -627,6 +633,7 @@ if (typeof module !== 'undefined') {
   var sources = function () {
     return [
       ['التلاوات والقرّاء', 'التلاوات وأسماء القرّاء والسور من موقع mp3quran.net، وتصلك التلاوة مباشرة من خوادمه. جزى الله القائمين عليه خير الجزاء. وحقوق التلاوات لقرّائها وناشريها.', 'www.mp3quran.net'],
+      ['تلاوات من مكتبات أخرى', 'تلاوة القارئ سلمان المطيري من مكتبة «أرشيف الإنترنت»، وتصلك مباشرة من خوادمها.', 'archive.org/details/salman-obaid-al-mutairi'],
       ['الخطوط', 'خط «أميري» للعناوين وأسماء السور، وخط «نوتو كوفي عربي» لبقية النصوص، والشعار بخط «عارف رقعة». كلها خطوط حرة برخصة SIL OFL' +
         (APP ? '.' : '، ويحمّلها التلفاز من Google Fonts.'), 'fonts.google.com'],
       ['مجاني وبلا إعلانات', 'لا حساب ولا إعلانات ولا أدوات تتبّع. مفضلتك وإعداداتك' + (APP ? ' وتنزيلاتك' : '') + ' محفوظة على جهازك فقط.'],
@@ -787,7 +794,7 @@ if (typeof module !== 'undefined') {
       var r = RECITERS[i];
       if (st.reciter !== r) st.focus.surahs = null;
       if (st.reciter !== r) st.sq = '';
-      st.reciter = r; st.pick = false;
+      st.reciter = r; st.pick = false; st.sel = {};
       st.moshaf = now && now.r === r ? now.m : r.m[0];
       return go('surahs');
     }
@@ -798,13 +805,31 @@ if (typeof module !== 'undefined') {
       return go('player');
     }
     if (act === 'moshaf') {
-      st.moshaf = st.reciter.m[i];
+      st.moshaf = st.reciter.m[i]; st.pick = false; st.sel = {};
       st.focus.surahs = { n: 'moshaf', i: i };
       st.screen = null; // re-render in place, keeping focus on the chip
       return show('surahs');
     }
-    if (act === 'favr') { fav.r = toggleIn(fav.r, st.reciter.i); saveFav(); return markSurahs(); }
-    if (act === 'pick') { st.pick = !st.pick; return markSurahs(); }
+    // While choosing surahs the three buttons are: cancel · download the chosen · delete the chosen. Nothing downloads before that.
+    if (act === 'favr') {
+      if (st.pick) return endPick();
+      fav.r = toggleIn(fav.r, st.reciter.i); saveFav(); return markSurahs();
+    }
+    if (act === 'pick') {
+      if (!st.pick) { st.pick = true; st.sel = {}; return markSurahs(); }
+      var del = picked(m).del;
+      if (!del.length) return;
+      if (!st.confirmDel) { st.confirmDel = true; setTimeout(function () { st.confirmDel = false; markSurahs(); }, 3000); return markSurahs(); }
+      del.forEach(function (n) { if (ING[tkey(m, n)] !== undefined) cancelDl(m, n); });
+      removeDl(m, del.filter(function (n) { return isLocal(m, n); }));
+      return endPick();
+    }
+    if (act === 'dlall' && st.pick) {
+      var want = picked(m).dl;
+      if (!want.length) return;
+      download(m, want);
+      return endPick();
+    }
     if (act === 'dlall') {
       var all = nums(m);
       if (ingCount(m)) cancelDl(m);
@@ -815,8 +840,8 @@ if (typeof module !== 'undefined') {
     }
     if (act === 'surah') {
       var n = +el.getAttribute('data-n');
-      if (st.pick) { // selection mode: download it, stop its download, or delete it
-        if (ING[tkey(m, n)] !== undefined) cancelDl(m, n); else if (isLocal(m, n)) removeDl(m, [n]); else download(m, [n]);
+      if (st.pick) { // choosing: a press only marks it; the buttons above then download or delete what is marked
+        if (st.sel[n]) delete st.sel[n]; else st.sel[n] = 1;
         return markSurahs();
       }
       if (m.yt) return openYT(m.x[n - 1][1]);
@@ -838,6 +863,7 @@ if (typeof module !== 'undefined') {
   // ----- Back: webOS calls history.back() itself; fall back to doing it if it didn't -----
   var back = function () {
     if (st.screen === 'home') return; // first screen: let the system handle Back (exit)
+    if (st.screen === 'surahs' && st.pick) return endPick(); // Esc / the back arrow: leave the choosing first
     if (APP) return history.back();
     var t0 = Date.now();
     if (t0 - lastPop < 400) return;
@@ -939,7 +965,7 @@ if (typeof module !== 'undefined') {
   var resume = function () {
     var sv = findSaved();
     if (!sv) return;
-    st.reciter = sv.r; st.moshaf = sv.m; st.focus.surahs = null; st.pick = false;
+    st.reciter = sv.r; st.moshaf = sv.m; st.focus.surahs = null; st.pick = false; st.sel = {};
     if (!(now && now.r === sv.r && now.m === sv.m && now.s === sv.s)) playTrack(sv.r, sv.m, sv.s, sv.t);
     else if (isPaused()) toggle();
     history.pushState({ screen: 'surahs' }, ''); // so Back from the player lands on this reciter's surahs
@@ -1049,6 +1075,13 @@ if (typeof module !== 'undefined') {
   });
 
   // Surah cards (playing / downloaded / downloading / offline) and the reciter's action buttons, updated in place
+  // The chosen surahs of list m, split by what can be done with them: dl = not on the device yet, del = downloaded or downloading
+  var picked = function (m) {
+    var out = { dl: [], del: [] };
+    nums(m).forEach(function (n) { if (st.sel[n]) (isLocal(m, n) || ING[tkey(m, n)] !== undefined ? out.del : out.dl).push(n); });
+    return out;
+  };
+  var endPick = function () { st.pick = false; st.sel = {}; st.confirmDel = false; markSurahs(); };
   var markSurahs = function () {
     var m = st.moshaf;
     if (m && st.screen === 'surahs') {
@@ -1060,16 +1093,27 @@ if (typeof module !== 'undefined') {
         x.classList.toggle('ing', p !== undefined);
         x.classList.toggle('off', !canPlay(m, n));
         put(x.querySelector('.badge'), p !== undefined ? (p ? p + '%' : '…') : isLocal(m, n) ? '✓' : '');
+        x.classList.toggle('sel', st.pick && !!st.sel[n]);
+        x.setAttribute('aria-pressed', st.pick && !!st.sel[n]);
       });
-      var on = fav.r.indexOf(st.reciter.i) >= 0;
-      put($('afav'), heart(on) + label(on ? 'في المفضلة' : 'أضف للمفضلة'));
-      if (APP) {
+      var on = fav.r.indexOf(st.reciter.i) >= 0, pk = st.pick && picked(m), cnt = function (k) { return k ? '<span class="ltr">' + k + '</span>' : ''; };
+      put($('afav'), pk ? icon('close') + label('إلغاء') : heart(on) + label(on ? 'في المفضلة' : 'أضف للمفضلة'));
+      if (APP && pk) {
+        put($('adl'), icon('down') + label('تنزيل') + cnt(pk.dl.length));
+        put($('apick'), icon('trash') + label(st.confirmDel ? 'اضغط مجدداً للحذف' : 'حذف') + cnt(pk.del.length));
+        put($('dlnote'), esc(pk.dl.length + pk.del.length ? '' : '· اضغط على السور لتحديدها، ثم اضغط «تنزيل»'));
+      } else if (APP) {
         var total = nums(m).length, d = dlCount(m), g = ingCount(m), frac = '<span class="ltr">' + d + '/' + total + '</span>';
         put($('adl'), g ? icon('stop') + label('إيقاف التنزيل') + frac : d < total ? icon('down') + label('تنزيل الكل') + (d ? frac : '')
           : icon('trash') + label(st.confirmDel ? 'اضغط مجدداً للحذف' : 'حذف التنزيلات'));
-        put($('apick'), st.pick ? icon('check') + label('تم') : icon('pick') + label('اختيار سور'));
-        if ($('apick')) $('apick').classList.toggle('sel', st.pick);
-        put($('dlnote'), esc(st.pick ? '· اضغط على سورة لتنزيلها، أو على سورة محمّلة لحذفها' : dlNote ? '· ' + dlNote : offline() ? '· أنت غير متصل — المحمّلة فقط تعمل' : ''));
+        put($('apick'), icon('pick') + label('اختر للتنزيل'));
+        put($('dlnote'), esc(dlNote ? '· ' + dlNote : offline() ? '· أنت غير متصل — المحمّلة فقط تعمل' : ''));
+      }
+      if (APP && $('apick')) { // while choosing: mark the row, and fade a button that has nothing to act on
+        $('apick').parentNode.classList.toggle('picking', !!pk);
+        $('scroll').classList.toggle('picking', !!pk);
+        $('adl').classList.toggle('dim', !!pk && !pk.dl.length);
+        $('apick').classList.toggle('dim', !!pk && !pk.del.length);
       }
     }
     updateNp();
@@ -1236,6 +1280,28 @@ if (typeof module !== 'undefined') {
     updatePlayer();
   };
   app.addEventListener('pointermove', function (e) { if (dragBar) dragTo(e.clientX); });
+  // A long press on a surah (finger or mouse, where there are downloads) starts choosing, with that surah chosen.
+  // The click that follows the release is swallowed, so it neither plays nor un-chooses it.
+  var LONG = 500, lp = null, lpSkip = false; // lpSkip: the next click is that release
+  var lpEnd = function () { if (lp) { clearTimeout(lp.t); lp = null; } };
+  app.addEventListener('pointerdown', function (e) {
+    var su = APP && st.screen === 'surahs' && !st.moshaf.yt && e.target.closest('.sura');
+    lpEnd();
+    lpSkip = false; // a new press: its click is its own
+    if (!su || (e.pointerType === 'mouse' && e.button !== 0)) return;
+    lp = { x: e.clientX, y: e.clientY, t: setTimeout(function () {
+      lp = null; lpSkip = true;
+      var n = +su.getAttribute('data-n');
+      if (!st.pick) { st.pick = true; st.sel = {}; }
+      if (st.sel[n]) delete st.sel[n]; else st.sel[n] = 1; // while already choosing, a long press is like a short one
+      if (navigator.vibrate) navigator.vibrate(25);
+      markSurahs();
+    }, LONG) };
+  });
+  app.addEventListener('pointermove', function (e) { if (lp && Math.abs(e.clientX - lp.x) + Math.abs(e.clientY - lp.y) > 12) lpEnd(); }); // scrolling, not pressing
+  document.addEventListener('pointerup', lpEnd);
+  document.addEventListener('pointercancel', lpEnd);
+  app.addEventListener('contextmenu', function (e) { if (APP && e.target.closest('.sura')) e.preventDefault(); }); // no browser menu on a long press
   document.addEventListener('pointerup', dragEnd); // on document: the bar may be gone by the time the finger lifts
   document.addEventListener('pointercancel', dragEnd);
   app.addEventListener('mousemove', function (e) {
@@ -1259,6 +1325,7 @@ if (typeof module !== 'undefined') {
     }
     if (APP && e.target.closest('.npbtn')) return toggle();
     if (APP && now && st.screen !== 'player' && e.target.closest('#np')) return go('player');
+    if (lpSkip) { lpSkip = false; return; } // the release of a long press
     var p = posOf(ui.secs, e.target.closest('.f'));
     if (!p || !okFrom('click')) return;
     setFocus(p, true);
