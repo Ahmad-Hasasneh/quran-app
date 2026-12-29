@@ -129,6 +129,12 @@ assert.deepStrictEqual(a.matchList(L, 'انعام', nameOf), [6]);            //
 assert.deepStrictEqual(a.matchList(L, '6', nameOf), [6, 60, 67]);        // numbers: starting with
 assert.deepStrictEqual(a.matchList(L, '٦٧', nameOf), [67]);
 assert.deepStrictEqual(a.matchList(L, 'zzz', nameOf), []);
+// Reciter search: every typed word must be in the name, in any spelling the search forgives
+assert.strictEqual(a.nameHas('سلمان عبيد المطيري', 'سلمان المطيري'), true);
+assert.strictEqual(a.nameHas('سلمان عبيد المطيري', 'المطيرى'), true);
+assert.strictEqual(a.nameHas('عبدالباسط عبدالصمد', 'عبد الباسط'), true);
+assert.strictEqual(a.nameHas('سلمان العتيبي', 'سلمان المطيري'), false);
+assert.strictEqual(a.nameHas('أحمد العجمي', 'احمد'), true);
 
 // Install steps: the right sheet for browsers without an install prompt
 var AND = 'Mozilla/5.0 (Linux; Android 15; Pixel 9', IP = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) ';

@@ -178,9 +178,10 @@ const TARGETS = [
   ['player', '.btn[data-act="toggle"]', PAUSED], ['player', '.btn[data-act="next"]', SRC], ['player', '.btn[data-act="prev"]', SRC],
   ['player', '.btn[data-act="back30"]', TIME], ['player', '.btn[data-act="fwd30"]', TIME], ['player', '.hback', SCR],
   ['surahs', '.abtn[data-act="favr"]', FAV], ['surahs', '.abtn[data-act="dlall"]', () => /إيقاف/.test(document.querySelector('#adl').textContent)],
-  ['surahs', '.abtn[data-act="pick"]', () => document.querySelector('#apick').classList.contains('sel')],
+  ['surahs', '.abtn[data-act="pick"]', () => document.querySelector('.acts').classList.contains('picking')],
   ['surahs', '.mchip:not(.sel)', () => document.querySelector('.mchip.sel').getAttribute('data-i')],
-  ['surahs', '.sura[data-n="7"]', SCR], ['surahs', '.ssearch .sbox', () => document.activeElement.id], ['surahs', '.hback', SCR],
+  ['surahs', '.sura[data-n="7"]', () => document.querySelector('#app').className + (document.querySelector('.acts.picking') ? ' choosing' : '')], // a short press plays it, a long one starts choosing
+  ['surahs', '.ssearch .sbox', () => document.activeElement.id], ['surahs', '.hback', SCR],
   ['surahs', '.npbtn', PAUSED], ['surahs', '.npt', SCR],
   ['home', '.npbtn', PAUSED], ['home', '.npt', SCR], ['home', '.resume', SCR], ['home', '.search .sbox', () => document.activeElement.id],
   ['home', '.row', SCR], ['home', '.fopt:not(.on)', () => document.querySelector('.rail .on').getAttribute('data-k')],
@@ -231,7 +232,7 @@ async function clickChecks(browser, eng, setup) {
     await page.evaluate(() => { if (document.activeElement) document.activeElement.blur(); });
     await goTo(page, screen);
     if (screen === 'home' && !(await page.locator('.fopt.on[data-k="*"]').count())) await poke(page, '.fopt[data-k="*"]');
-    if (await page.locator('#apick.sel').count()) await poke(page, '#apick'); // in choosing mode a surah downloads instead of playing
+    if (await page.locator('.acts.picking').count()) await poke(page, '#afav'); // leave the choosing (its first button is «إلغاء»): there a surah is marked, not played
     await play(page);
     await seekTo(page, 0.5);
     await until(page, () => { const a = document.querySelector('audio'); return !a.seeking && a.readyState > 2; });
@@ -254,14 +255,24 @@ async function clickChecks(browser, eng, setup) {
       await one(name, screen, sel, stateFn, now[p] || now[0], hold);
     }
   }
-  // The rest: a surah in choosing mode (starts / stops its download), and a row of the favorite surahs
+  // The rest: a surah while choosing (each press marks or unmarks it, nothing downloads), then «تنزيل», a long press, and a row of the favorite surahs
   await ready('surahs');
   await poke(page, '#apick');
   for (const hold of holds) {
-    await one(`${eng} ${setup} surahs choosing .sura`, 'surahs', '.sura[data-n="7"]', () => document.querySelector('.sura[data-n="7"]').classList.contains('ing'), (await pointsIn(page, '.sura[data-n="7"]'))[0], hold);
+    await one(`${eng} ${setup} surahs choosing .sura`, 'surahs', '.sura[data-n="7"]', () => document.querySelector('.sura[data-n="7"]').classList.contains('sel'), (await pointsIn(page, '.sura[data-n="7"]'))[0], hold);
     await page.waitForTimeout(330);
   }
-  await poke(page, '#apick');
+  if (!(await page.evaluate(() => document.querySelector('.sura[data-n="7"]').classList.contains('sel')))) await poke(page, '.sura[data-n="7"]');
+  check(await page.evaluate(() => !/\b(ing|dl)\b/.test(document.querySelector('.sura[data-n="7"]').className)), `${eng} ${setup}: choosing a surah does not download it`);
+  await poke(page, '#adl');
+  check(await until(page, () => /\b(ing|dl)\b/.test(document.querySelector('.sura[data-n="7"]').className) && !document.querySelector('.acts.picking'), null, 3000), `${eng} ${setup}: «تنزيل» downloads the chosen surah and ends the choosing`);
+  if (setup !== 'phone' || page.touch) { // WebKit's phone has no long touch in Playwright
+    const pt = (await pointsIn(page, '.sura[data-n="9"]'))[0];
+    await press(page, pt[1], pt[2], 650);
+    check(await until(page, () => !!document.querySelector('.acts.picking') && document.querySelector('.sura[data-n="9"]').classList.contains('sel') && document.querySelector('#app').className === 'scr-surahs', null, 1500), `${eng} ${setup}: a long press chooses the surah and plays nothing`);
+    await poke(page, '#afav');
+    check(await until(page, () => !document.querySelector('.acts.picking') && !document.querySelector('.sura.sel'), null, 1500), `${eng} ${setup}: «إلغاء» ends the choosing`);
+  }
   if (await page.evaluate(() => /إيقاف/.test(document.querySelector('#adl').textContent))) await poke(page, '#adl'); // stop downloads before reloading
   await page.evaluate(() => localStorage.setItem('quran-fav', '{"r":[],"t":["' + JSON.parse(localStorage.getItem('quran-last')).m + '/9"]}'));
   await page.reload();

@@ -23,6 +23,7 @@ Listen to the Holy Quran from 240+ reciters on your **phone**, **Mac** and **LG 
 ## Features
 
 - 240+ reciters and their recitations (riwayat), from the [mp3quran.net](https://www.mp3quran.net) library
+  (one reciter, Salman Al-Mutairi, comes from the [Internet Archive](https://archive.org/details/salman-obaid-al-mutairi))
 - Search reciters and surahs. Spelling is forgiving: أحمد / احمد, سورة / سوره, Arabic or Western digits
 - Favorite reciters and favorite surahs
 - Play order: ascending, descending, or repeat the same surah
@@ -90,6 +91,8 @@ Needs macOS with the Xcode command line tools (Swift), Python 3 and Node. The TV
 ## Credits
 
 - Recitations and reciter data: [mp3quran.net](https://www.mp3quran.net) (API v3). The audio streams from their servers.
+- Salman Al-Mutairi's recitation: the [Internet Archive](https://archive.org/details/salman-obaid-al-mutairi), streamed from its servers
+  (listed in `OTHER` in `app/build_data.py`).
 - Fonts: [Amiri](https://fonts.google.com/specimen/Amiri) and [Noto Kufi Arabic](https://fonts.google.com/noto/specimen/Noto+Kufi+Arabic), SIL Open Font License.
 
 ## License

@@ -16,7 +16,13 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 # (spaces / hamza forms ignored); any that can't be found are skipped with a warning.
 POPULAR = ['عبد الباسط عبد الصمد', 'محمود خليل الحصري', 'محمد صديق المنشاوي',
            'ماهر المعيقلي', 'سعد الغامدي', 'عبد الرحمن السديس', 'سعود الشريم', 'ياسر الدوسري',
-           'أحمد العجمي', 'ناصر القطامي', 'فارس عباد', 'إدريس أبكر', 'هزاع البلوشي', 'فيصل الهاجري']
+           'أحمد العجمي', 'ناصر القطامي', 'فارس عباد', 'إدريس أبكر', 'هزاع البلوشي', 'فيصل الهاجري', 'سلمان المطيري']
+
+# Reciters that mp3quran.net doesn't have, from other public libraries. Same shape as the app's own entries: the surahs are
+# files 001.mp3 … 114.mp3 under one address. Ids from 800000 up never clash with mp3quran's, and stay below the private
+# lists (900000 up), so the public builds include them. Name each source in the app's sources screen too (app.js, sources()).
+OTHER = [{'i': 800001, 'n': 'سلمان المطيري',
+          'm': [{'i': 800001, 'n': 'حفص عن عاصم - مرتل', 's': 'https://archive.org/download/salman-obaid-al-mutairi/', 'l': '1-114'}]}]
 
 # Reciters left out of the app on purpose (matched like POPULAR: every word must appear).
 EXCLUDE = ['مشاري العفاسي']
@@ -165,6 +171,8 @@ def main():
             continue
         first = norm(name)[:1]
         out.append({'i': r['id'], 'n': name, 'k': first, 'm': ms})
+
+    out += [dict(r, k=norm(r['n'])[:1], m=[dict(m) for m in r['m']]) for r in OTHER]
 
     popular, used = [], set()
     for q in POPULAR:
