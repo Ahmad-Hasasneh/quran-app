@@ -1,4 +1,4 @@
-var VERSION = '1.7.3'; // the same as in appinfo.json (test_app.js checks)
+var VERSION = '1.7.4'; // the same as in appinfo.json (test_app.js checks)
 
 // ---------- Pure logic (tested by test_app.js) ----------
 
@@ -16,8 +16,9 @@ function pad2(n) { return (n < 10 ? '0' : '') + n; }
 function pad3(n) { return ('00' + n).slice(-3); }
 function audioUrl(server, n) { return server.replace(/\/?$/, '/') + pad3(n) + '.mp3'; }
 
-// What plays when a surah ends: ascending = the next one, descending = the previous one, repeat = the same one.
-var ORDERS = ['asc', 'desc', 'repeat'];
+// What plays when a surah ends: ascending = the next one, descending = the previous one, repeat = the same one,
+// stop = nothing: the recitation ends with this surah.
+var ORDERS = ['asc', 'desc', 'repeat', 'stop'];
 function afterEnd(order) { return order === 'desc' ? -1 : order === 'repeat' ? 0 : 1; }
 
 // Index of the next playable item after i in direction dir (1 or -1; 0 = i itself), or -1 if none.
@@ -250,7 +251,7 @@ if (typeof module !== 'undefined') {
 
   var prefs = load('quran-prefs') || {};
   if (ORDERS.indexOf(prefs.order) < 0) prefs.order = 'asc';
-  var ORDER_NAMES = { asc: 'تصاعدي', desc: 'تنازلي', repeat: 'تكرار السورة' };
+  var ORDER_NAMES = { asc: 'تصاعدي', desc: 'تنازلي', repeat: 'تكرار السورة', stop: 'توقف بعد السورة' };
   var f0 = load('quran-fav') || {};
   var fav = { r: Array.isArray(f0.r) ? f0.r : [], t: Array.isArray(f0.t) ? f0.t : [] }; // reciter ids, 'moshafId/surah'
   var saveFav = function () { store('quran-fav', fav); };
@@ -624,7 +625,7 @@ if (typeof module !== 'undefined') {
       !APP && ['اختر القارئ بحرفه', 'في الصفحة الرئيسية اضغط السهم الأيمن للوصول إلى لوحة التصفية، ثم اختر أول حرف من اسم القارئ.'],
       APP && ['استمع بلا إنترنت', 'افتح صفحة القارئ واختر «تنزيل الكل»، أو اضغط مطولاً على أي سورة لتحديد ما تريد ثم اضغط «تنزيل». تجد ما نزّلته تحت «المحمّلة» في الصفحة الرئيسية.'],
       ['احفظ ما تحب', 'اضغط القلب في صفحة القارئ أو أثناء الاستماع إلى السورة. تجد مفضلتك في الصفحة الرئيسية.'],
-      ['ترتيب التشغيل والتكرار', 'من زر الترتيب في المشغّل اختر الترتيب التصاعدي أو التنازلي، أو كرّر السورة نفسها.'],
+      ['ترتيب التشغيل والتكرار', 'من زر الترتيب في المشغّل اختر الترتيب التصاعدي أو التنازلي، أو كرّر السورة نفسها، أو اجعل التلاوة تتوقف عند نهاية السورة.'],
       ['بحث سهل', 'اكتب الاسم كما تعرفه، فالهمزات والتشكيل لا تؤثر. ويمكنك البحث عن السورة برقمها، مثل ٦٧ لسورة الملك.'],
       ['أكمل من حيث توقفت', 'يتذكّر التطبيق آخر سورة استمعت إليها وموضعك فيها. اضغط «متابعة الاستماع» للعودة إليها.'],
       PHONE && ['التحديثات', 'عندما تصدر نسخة جديدة يظهر زر «تحديث» في الأعلى. اضغطه متى شئت: تتوقف التلاوة لحظة، ثم اضغط «متابعة الاستماع». وتبقى تنزيلاتك ومفضلتك كما هي.']
@@ -1050,10 +1051,11 @@ if (typeof module !== 'undefined') {
     // It really plays again (just after a reload, what was already in the browser's cache can sound for a moment)
     if (loaded && audio.currentTime > failAt + 1) recon = false;
     if (loaded && audio.currentTime > failAt + 3) tries = fails = skipped = 0;
-    if (loaded && PHONE && wantPlay && audio.duration - audio.currentTime < 60) prepare();
+    if (loaded && PHONE && wantPlay && prefs.order !== 'stop' && audio.duration - audio.currentTime < 60) prepare();
     updatePlayer();
   });
   audio.addEventListener('ended', function () { // podcast-style: carry on in the chosen order
+    if (prefs.order === 'stop') { halt(); session(); updatePlayer(); return; } // asked to end with this surah: play starts it again
     var t = upNext();
     skipped = 0;
     playTrack(t.r, t.m, t.s, 0, now.q, now.fav);
@@ -1158,6 +1160,7 @@ if (typeof module !== 'undefined') {
     stat.className = 'status' + (err ? ' err' : '');
     put(stat, err ? esc(err)
       : recon ? (offline() ? 'بانتظار عودة الإنترنت…' : 'جارٍ إعادة الاتصال…')
+      : audio.ended ? 'انتهت السورة'
       : isPaused() ? '<span class="ico pause"></span>متوقف مؤقتاً'
       : audio.readyState < 3 ? 'جارٍ التحميل…'
       : '<span class="ico play"></span>جارٍ التشغيل');
@@ -1170,7 +1173,7 @@ if (typeof module !== 'undefined') {
     put(b('order'), icon(prefs.order) + label(ORDER_NAMES[prefs.order]));
     describe(b('order'), 'ترتيب التشغيل: ' + ORDER_NAMES[prefs.order]);
     var n = upNext();
-    put($('pnext'), esc(isNow(n) ? 'ستُعاد هذه السورة عند انتهائها'
+    put($('pnext'), esc(prefs.order === 'stop' ? 'ستتوقف التلاوة عند نهاية هذه السورة' : isNow(n) ? 'ستُعاد هذه السورة عند انتهائها'
       : 'التالية: ' + tname(n.m, n.s) + (n.r !== now.r ? ' · ' + n.r.n : '')));
   };
 

@@ -122,6 +122,15 @@ check('repeat: the same surah again', { order: 'repeat' }, async A => {
   await A.start(3); await A.playing(3); await A.jump(-2);
   await A.until('starts again', 8, x => x.s === 3 && x.playing && x.t > 0.3 && x.t < 5);
 });
+check('stop after the surah: it ends there, and play starts it again', { order: 'stop' }, async A => {
+  await A.start(3); await A.playing(3); await A.jump(-2);
+  await A.until('ends and stays', 8, x => x.s === 3 && !x.playing && x.paused && /انتهت السورة/.test(x.status));
+  await sleep(3000);
+  const x = await A.get();
+  must(x.s === 3 && !x.playing, 'it went on: ' + JSON.stringify(x));
+  await A.press('toggle');
+  await A.until('starts again', 8, y => y.s === 3 && y.playing && y.t > 0.3 && y.t < 5);
+});
 
 // ----- Network trouble -----
 const cutAt10s = async A => { // plays its first 10 s, then the connection dies. Returns where the sound stopped

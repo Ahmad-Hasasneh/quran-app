@@ -14,6 +14,7 @@ assert.strictEqual(a.audioUrl('https://x/basit', 114), 'https://x/basit/114.mp3'
 assert.strictEqual(a.afterEnd('asc'), 1);
 assert.strictEqual(a.afterEnd('desc'), -1);
 assert.strictEqual(a.afterEnd('repeat'), 0);
+assert.strictEqual(a.afterEnd('stop'), 1);         // stop ends with the surah; next and "skip a broken file" still go forward
 assert.strictEqual(a.afterEnd(undefined), 1);       // unknown pref falls back to ascending
 
 var yes = function () { return true; };
